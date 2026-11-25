@@ -27,7 +27,7 @@ public class GameReducer {
                 handleClick(currentState, intent);
             }
             else if(intent.getType() == GameIntentType.TICK){
-//                tick(currentState, intent);
+                tick(currentState, intent);
                 spawnUnit(currentState);
             }
             else if(intent.getType() == GameIntentType.STOP_GAME){
@@ -42,7 +42,17 @@ public class GameReducer {
     }
 
     private void handleClick(GameState currentState, GameIntent intent){
-
+        GameObject kandidat = findCandidate(currentState, intent.getX(), intent.getY());
+        if(kandidat == null){
+            return;
+        }
+        if(isAlreadyTargeted(currentState, kandidat)){
+            return;
+        }
+        EcoWarrior w = findNearestFreeWarrior(currentState, kandidat);
+        if(w != null){
+            w.setTarget(kandidat);
+        }
     }
 
     private void spawnUnit(GameState currentState){
@@ -91,13 +101,13 @@ public class GameReducer {
         for(Field F : currentState.getFields()){
             if(F.getState() == FieldState.BURNING){
                 F.setBurnTicks(F.getBurnTicks() + 1);
-            }
-            if(F.getBurnTicks() >= BURN_DURATION_TICKS){
-                F.setState(FieldState.BURNT);
-                currentState.setBurntCount(currentState.getBurntCount() + 1);
+                if(F.getBurnTicks() >= BURN_DURATION_TICKS){
+                    F.setState(FieldState.BURNT);
+                    currentState.setBurntCount(currentState.getBurntCount() + 1);
+                }
             }
         }
-        if(currentState.getBurntCount() == currentState.getFields().size()){
+        if(currentState.getBurntCount() >= currentState.getFields().size()){
             currentState.setStatus(GameStatus.GAME_OVER);
         }
     }
@@ -107,5 +117,103 @@ public class GameReducer {
             return ((Field) t).getState() == FieldState.BURNING;
         }
         return t.getAlive();
+    }
+
+    private void updateWarriors(GameState currentState){
+        for(EcoWarrior w : currentState.getEcoWarriors()){
+            updateWarrior(w, currentState);
+        }
+    }
+
+    private void updateWarrior(EcoWarrior w, GameState currentState){
+        if(w.getCooldown() > 0){
+            w.setCooldown(w.getCooldown() - 1);
+        }
+        if(w.getTarget() == null){
+            return;
+        }
+        GameObject t = w.getTarget();
+        if(!isTargetValid(w.getTarget())){
+            w.setTarget(null);
+            return;
+        }
+        if(w.distanceTo(t.getX(), t.getY()) > SHOOT_RANGE){
+            w.moveToward(t.getX(), t.getY(), w.getSpeed());
+            return;
+        }
+        if(w.getCooldown() == 0){
+            currentState.getBullets().add(new Bullet(w.getX(), w.getY(), BULLET_RADIUS, BULLET_SPEED, t));
+            w.setCooldown(COOLDOWN_TICKS);
+        }
+    }
+
+    private void applyHit(GameState currentState, GameObject target){
+        if(target instanceof Field){
+            Field f = (Field) target;
+            f.setState(FieldState.HEALTHY);
+            f.setBurnTicks(0);
+            currentState.setFireExtinguished(currentState.getFireExtinguished() + 1);
+        }
+        else{
+            target.setAlive(false);
+            currentState.setDestroyerDefeated(currentState.getDestroyerDefeated() + 1);
+        }
+    }
+
+    private void moveBullets(GameState currentState){
+        for(Bullet b : currentState.getBullets()){
+            if(! isTargetValid(b.getTarget())) {
+                b.setAlive(false);
+            }
+            else{
+                GameObject t = b.getTarget();
+                b.moveToward(t.getX(), t.getY(), b.getSpeed());
+                if(b.distanceTo(t.getX(), t.getY()) <= HIT_RADIUS){
+                    b.setAlive(false);
+                    applyHit(currentState, t);
+                }
+            }
+        }
+    }
+
+    private GameObject findCandidate(GameState currentState, double x, double y){
+        GameObject kandidat = null;
+        for(Destroyer D : currentState.getDestroyers()){
+            if(D.getAlive() && D.distanceTo(x, y) <= D.getRadius()){
+                kandidat = D;
+            }
+        }
+        if(kandidat == null){
+            int kolom = (int) (x/GameState.CELL_SIZE);
+            int baris = (int) (y/GameState.CELL_SIZE);
+            Field f = currentState.getFields().get(baris * GameState.COLS + kolom);
+            if(f.getState() == FieldState.BURNING){
+                kandidat = f;
+            }
+        }
+        return kandidat;
+    }
+
+    private boolean isAlreadyTargeted(GameState currentState, GameObject kandidat){
+        boolean sudah = false;
+        for(EcoWarrior w : currentState.getEcoWarriors()){
+            if(w.getTarget() == kandidat){
+                sudah = true;
+            }
+        }
+        return sudah;
+    }
+
+    private EcoWarrior findNearestFreeWarrior(GameState currentState, GameObject kandidat){
+        EcoWarrior terbaik = null;
+        double jarakTerbaik = Double.MAX_VALUE;
+        for(EcoWarrior w : currentState.getEcoWarriors()){
+            double jarak = w.distanceTo(kandidat.getX(), kandidat.getY());
+            if(w.getTarget() == null && jarak < jarakTerbaik){
+                terbaik = w;
+                jarakTerbaik = jarak;
+            }
+        }
+        return terbaik;
     }
 }

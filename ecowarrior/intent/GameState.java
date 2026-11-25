@@ -42,7 +42,7 @@ public class GameState {
         for(int baris = 0; baris < ROWS; baris++){
             for(int kolom = 0; kolom < COLS; kolom++){
                 double x = kolom * CELL_SIZE + CELL_SIZE / 2;
-                double y = kolom * CELL_SIZE + CELL_SIZE / 2;
+                double y = baris * CELL_SIZE + CELL_SIZE / 2;
                 double radius = CELL_SIZE / 2;
                 this.fields.add(new Field(x, y, radius));
             }
