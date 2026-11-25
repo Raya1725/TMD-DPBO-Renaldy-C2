@@ -1,0 +1,5 @@
+package intent;
+
+public enum GameIntentType {
+    TICK, MOUSE_CLICK, STOP_GAME;
+}

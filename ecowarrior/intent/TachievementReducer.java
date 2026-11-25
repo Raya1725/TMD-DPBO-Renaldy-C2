@@ -1,0 +1,91 @@
+package intent;
+
+import model.TabelTachievement;
+import model.Tachievement;
+import java.util.ArrayList;
+
+public class TachievementReducer {
+
+    public TachievementState reduce(TachievementState currentState, TachievementIntent intent){
+        if(intent.getType() == TachievementIntentType.LOAD_TACHIEVEMENT){
+            loadData(currentState);
+        }
+        else if(intent.getType() == TachievementIntentType.PLAY){
+            startPlay(currentState, intent);
+        }
+        else if(intent.getType() == TachievementIntentType.SAVE_HASIL){
+            saveData(currentState, intent);
+        }
+        return currentState;
+    }
+
+    private void loadData(TachievementState currentState){
+        TabelTachievement tabel = null;
+        try{
+            tabel = new TabelTachievement();
+            currentState.setData(tabel.getAllData());
+            currentState.setError(null);
+            currentState.setCanPlay(false);
+
+        } catch (Exception e) {
+            currentState.setError(e.toString());
+            currentState.setData(new ArrayList<>());
+            currentState.setCanPlay(false);
+        }
+        finally {
+           if(tabel != null){
+               tabel.close();
+           }
+        }
+    }
+
+    private void startPlay(TachievementState currentState, TachievementIntent intent){
+        TabelTachievement tabel = null;
+        try{
+            tabel = new TabelTachievement();
+            Tachievement tachievement;
+            tachievement = tabel.getDataByUsername(intent.getUsername());
+            if(tachievement == null){
+                tabel.insertData(intent.getUsername(), 0, 0,0);
+            }
+            currentState.setUsername(intent.getUsername());
+            currentState.setCanPlay(true);
+            currentState.setError(null);
+        }catch (Exception e){
+            currentState.setError(e.toString());
+            currentState.setCanPlay(false);
+        }
+        finally {
+            if(tabel != null){
+                tabel.close();
+            }
+        }
+    }
+
+    private void saveData(TachievementState currentState, TachievementIntent intent){
+        TabelTachievement tabel = null;
+        try{
+            tabel = new TabelTachievement();
+            Tachievement tachievement;
+            tachievement = tabel.getDataByUsername(intent.getUsername());
+            if(tachievement == null){
+                currentState.setError("Tidak ditemukan username, data error");
+                currentState.setCanPlay(false);
+                return;
+            }
+            int totalDestroyer = tachievement.getDestroyer() + intent.getDestroyer();
+            int totalFire = tachievement.getFire() + intent.getFire();
+            int achievementBaru = Tachievement.hitungAchievement(totalDestroyer, totalFire);
+            tabel.updateData(intent.getUsername(), totalDestroyer, totalFire, achievementBaru);
+            loadData(currentState);
+        } catch (Exception e) {
+            currentState.setError(e.toString());
+            currentState.setCanPlay(false);
+        }
+        finally {
+            if(tabel != null){
+                tabel.close();
+            }
+        }
+    }
+}
