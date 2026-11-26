@@ -2,8 +2,8 @@ package model;
 
 
 public class Tachievement {
-    public static final int BOBOT_DESTROYER = 2;
-    public static final int BOBOT_FIRE = 1;
+    private static final int BOBOT_DESTROYER = 2;
+    private static final int BOBOT_FIRE = 1;
 
     private String username;
     private int destroyer;

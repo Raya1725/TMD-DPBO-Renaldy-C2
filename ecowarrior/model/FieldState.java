@@ -1,5 +1,5 @@
 package model;
 
 public enum FieldState {
-    HEALTHY, BURNING, BURNT;
+    HEALTHY, BURNING, BURNT
 }

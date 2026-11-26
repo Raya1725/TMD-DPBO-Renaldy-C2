@@ -3,20 +3,20 @@ package intent;
 import model.*;
 
 public class GameReducer {
-    public static final int INTERVAL_SPAWN = 60;
-    public static final int MAX_SPAWN = 4;
-    public static final double ECO_SPEED = 10;
-    public static final double DESTROYER_SPEED = 5;
-    public static final double BULLET_SPEED = 10;
-    public static final double SHOOT_RANGE = 30;
-    public static final int COOLDOWN_TICKS = 10;
-    public static final double HIT_RADIUS = 4;
-    public static final double DESTROYER_RADIUS = 15;
-    public static final double ECO_RADIUS = 15;
-    public static final double BULLET_RADIUS = 15;
-    public static final double MOVE_MARGIN = 20;
-    public static final int IGNITE_INTERVAL = 10;
-    public static final int BURN_DURATION_TICKS = 300;
+    private static final int INTERVAL_SPAWN = 60;
+    private static final int MAX_SPAWN = 4;
+    private static final double ECO_SPEED = 10;
+    private static final double DESTROYER_SPEED = 5;
+    private static final double BULLET_SPEED = 10;
+    private static final double SHOOT_RANGE = 30;
+    private static final int COOLDOWN_TICKS = 10;
+    private static final double HIT_RADIUS = 4;
+    private static final double DESTROYER_RADIUS = 15;
+    private static final double ECO_RADIUS = 15;
+    private static final double BULLET_RADIUS = 15;
+    private static final double MOVE_MARGIN = 20;
+    private static final int IGNITE_INTERVAL = 10;
+    private static final int BURN_DURATION_TICKS = 300;
 
     public GameState reduce(GameState currentState, GameIntent intent){
         if(currentState.getStatus() == GameStatus.GAME_OVER){
@@ -43,7 +43,6 @@ public class GameReducer {
         updateWarriors(currentState);
         moveBullets(currentState);
         sweepDeadObjects(currentState);
-        updateAchievement(currentState);
     }
 
     private void handleClick(GameState currentState, GameIntent intent){
@@ -64,14 +63,14 @@ public class GameReducer {
         if(currentState.getEcoWarriors().size() < MAX_SPAWN){
             currentState.setSpawnEco(currentState.getSpawnEco() + 1);
             if(currentState.getSpawnEco() == INTERVAL_SPAWN){
-                currentState.getEcoWarriors().add(new EcoWarrior(GameState.POS_X_ECO, GameState.POS_Y_ECO, ECO_RADIUS, ECO_SPEED));
+                currentState.getEcoWarriors().add(new EcoWarrior(GameState.getPosXEco(), GameState.getPosYEco(), ECO_RADIUS, ECO_SPEED));
                 currentState.setSpawnEco(0);
             }
         }
         if(currentState.getDestroyers().size() < MAX_SPAWN){
             currentState.setSpawnDestroyer(currentState.getSpawnDestroyer() + 1);
             if(currentState.getSpawnDestroyer() == INTERVAL_SPAWN){
-                currentState.getDestroyers().add(new Destroyer(GameState.POS_X_DESTROYER, GameState.POS_Y_DESTROYER, DESTROYER_RADIUS, DESTROYER_SPEED));
+                currentState.getDestroyers().add(new Destroyer(GameState.getPosXDestroyer(), GameState.getPosYDestroyer(), DESTROYER_RADIUS, DESTROYER_SPEED));
                 currentState.setSpawnDestroyer(0);
             }
         }
@@ -80,8 +79,8 @@ public class GameReducer {
     private void moveDestroyers(GameState currentState){
         for(Destroyer D : currentState.getDestroyers()){
             if(D.distanceTo(D.getDesX(), D.getDesY()) == 0){
-                D.setDesX(MOVE_MARGIN + currentState.getRandom().nextDouble() * (GameState.AREA_WIDTH - 2 * MOVE_MARGIN));
-                D.setDesY(MOVE_MARGIN + currentState.getRandom().nextDouble() * (GameState.AREA_HEIGHT - 2 * MOVE_MARGIN));
+                D.setDesX(MOVE_MARGIN + currentState.getRandom().nextDouble() * (GameState.getAreaWidth() - 2 * MOVE_MARGIN));
+                D.setDesY(MOVE_MARGIN + currentState.getRandom().nextDouble() * (GameState.getAreaHeight() - 2 * MOVE_MARGIN));
             }
             D.moveToward(D.getDesX(), D.getDesY(), D.getSpeed());
             D.setFireDropCounter(D.getFireDropCounter() + 1);
@@ -92,9 +91,9 @@ public class GameReducer {
     }
 
     private void igniteField(GameState currentState, Destroyer D){
-        int kolom = (int) (D.getX() / GameState.CELL_SIZE);
-        int baris = (int) (D.getY() / GameState.CELL_SIZE);
-        Field f = currentState.getFields().get(baris * GameState.COLS + kolom);
+        int kolom = (int) (D.getX() / GameState.getCellSize());
+        int baris = (int) (D.getY() / GameState.getCellSize());
+        Field f = currentState.getFields().get(baris * GameState.getCols() + kolom);
         if(f.getState() == FieldState.HEALTHY){
             f.setState(FieldState.BURNING);
             f.setBurnTicks(0);
@@ -189,9 +188,9 @@ public class GameReducer {
             }
         }
         if(kandidat == null){
-            int kolom = (int) (x/GameState.CELL_SIZE);
-            int baris = (int) (y/GameState.CELL_SIZE);
-            Field f = currentState.getFields().get(baris * GameState.COLS + kolom);
+            int kolom = (int) (x/GameState.getCellSize());
+            int baris = (int) (y/GameState.getCellSize());
+            Field f = currentState.getFields().get(baris * GameState.getCols() + kolom);
             if(f.getState() == FieldState.BURNING){
                 kandidat = f;
             }
@@ -227,7 +226,59 @@ public class GameReducer {
         currentState.getBullets().removeIf(b -> !b.getAlive());
     }
 
-    private void updateAchievement(GameState currentState){
-        currentState.setAchievement(Tachievement.hitungAchievement(currentState.getDestroyerDefeated(), currentState.getFireExtinguished()));
+    public static int getIntervalSpawn() {
+        return INTERVAL_SPAWN;
+    }
+
+    public static int getMaxSpawn() {
+        return MAX_SPAWN;
+    }
+
+    public static double getEcoSpeed() {
+        return ECO_SPEED;
+    }
+
+    public static double getDestroyerSpeed() {
+        return DESTROYER_SPEED;
+    }
+
+    public static double getBulletSpeed() {
+        return BULLET_SPEED;
+    }
+
+    public static double getShootRange() {
+        return SHOOT_RANGE;
+    }
+
+    public static int getCooldownTicks() {
+        return COOLDOWN_TICKS;
+    }
+
+    public static double getHitRadius() {
+        return HIT_RADIUS;
+    }
+
+    public static double getDestroyerRadius() {
+        return DESTROYER_RADIUS;
+    }
+
+    public static double getEcoRadius() {
+        return ECO_RADIUS;
+    }
+
+    public static double getBulletRadius() {
+        return BULLET_RADIUS;
+    }
+
+    public static double getMoveMargin() {
+        return MOVE_MARGIN;
+    }
+
+    public static int getIgniteInterval() {
+        return IGNITE_INTERVAL;
+    }
+
+    public static int getBurnDurationTicks() {
+        return BURN_DURATION_TICKS;
     }
 }

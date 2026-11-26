@@ -2,7 +2,7 @@ package view;
 
 import javax.swing.*;
 
-public class StartMenu {
+public class StartMenu extends JFrame{
     private JTable scoreBoard;
     private JButton optionButton;
     private JButton quitButton;

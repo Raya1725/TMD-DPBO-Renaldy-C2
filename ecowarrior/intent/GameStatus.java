@@ -1,5 +1,5 @@
 package intent;
 
 public enum GameStatus {
-    PLAYING, GAME_OVER;
+    PLAYING, GAME_OVER
 }

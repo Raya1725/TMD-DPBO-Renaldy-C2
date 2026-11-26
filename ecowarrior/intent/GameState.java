@@ -9,15 +9,15 @@ import java.util.ArrayList;
 import java.util.Random;
 
 public class GameState {
-    public static final double AREA_WIDTH = 800;
-    public static final double AREA_HEIGHT = 600;
-    public static final double POS_X_DESTROYER = 30;
-    public static final double POS_Y_DESTROYER = 30;
-    public static final double POS_X_ECO = 770;
-    public static final double POS_Y_ECO = 570;
-    public static final double CELL_SIZE = 100;
-    public static final int ROWS = (int) (AREA_HEIGHT / CELL_SIZE);
-    public static final int COLS = (int) (AREA_WIDTH / CELL_SIZE);
+    private static final double AREA_WIDTH = 800;
+    private static final double AREA_HEIGHT = 600;
+    private static final double POS_X_DESTROYER = 30;
+    private static final double POS_Y_DESTROYER = 30;
+    private static final double POS_X_ECO = 770;
+    private static final double POS_Y_ECO = 570;
+    private static final double CELL_SIZE = 100;
+    private static final int ROWS = (int) (AREA_HEIGHT / CELL_SIZE);
+    private static final int COLS = (int) (AREA_WIDTH / CELL_SIZE);
 
 
     private ArrayList<EcoWarrior> ecoWarriors;
@@ -26,7 +26,6 @@ public class GameState {
     private ArrayList<Field> fields;
     private int destroyerDefeated;
     private int fireExtinguished;
-    private int achievement;
     private String username;
     private GameStatus status;
     private int spawnEco;
@@ -49,7 +48,6 @@ public class GameState {
         }
         this.destroyerDefeated = 0;
         this.fireExtinguished = 0;
-        this.achievement = 0;
         this.username = null;
         this.status = GameStatus.PLAYING;
         this.spawnEco = 0;
@@ -72,10 +70,6 @@ public class GameState {
 
     public GameStatus getStatus() {
         return status;
-    }
-
-    public int getAchievement() {
-        return achievement;
     }
 
     public int getDestroyerDefeated() {
@@ -107,10 +101,6 @@ public class GameState {
 
     public int getBurntCount() {
         return burntCount;
-    }
-
-    public void setAchievement(int achievement) {
-        this.achievement = achievement;
     }
 
     public void setBullets(ArrayList<Bullet> bullets) {
@@ -159,5 +149,41 @@ public class GameState {
 
     public void setBurntCount(int burnCount) {
         this.burntCount = burnCount;
+    }
+
+    public static double getAreaWidth() {
+        return AREA_WIDTH;
+    }
+
+    public static double getAreaHeight() {
+        return AREA_HEIGHT;
+    }
+
+    public static double getPosXDestroyer() {
+        return POS_X_DESTROYER;
+    }
+
+    public static double getPosYDestroyer() {
+        return POS_Y_DESTROYER;
+    }
+
+    public static double getPosXEco() {
+        return POS_X_ECO;
+    }
+
+    public static double getPosYEco() {
+        return POS_Y_ECO;
+    }
+
+    public static double getCellSize() {
+        return CELL_SIZE;
+    }
+
+    public static int getRows() {
+        return ROWS;
+    }
+
+    public static int getCols() {
+        return COLS;
     }
 }
