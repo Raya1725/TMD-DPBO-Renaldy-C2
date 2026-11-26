@@ -28,7 +28,6 @@ public class GameReducer {
             }
             else if(intent.getType() == GameIntentType.TICK){
                 tick(currentState, intent);
-                spawnUnit(currentState);
             }
             else if(intent.getType() == GameIntentType.STOP_GAME){
                 currentState.setStatus(GameStatus.GAME_OVER);
@@ -38,7 +37,13 @@ public class GameReducer {
     }
 
     private void tick(GameState currentState, GameIntent intent){
-
+        spawnUnit(currentState);
+        moveDestroyers(currentState);
+        updateField(currentState);
+        updateWarriors(currentState);
+        moveBullets(currentState);
+        sweepDeadObjects(currentState);
+        updateAchievement(currentState);
     }
 
     private void handleClick(GameState currentState, GameIntent intent){
@@ -133,7 +138,7 @@ public class GameReducer {
             return;
         }
         GameObject t = w.getTarget();
-        if(!isTargetValid(w.getTarget())){
+        if(!isTargetValid(t)){
             w.setTarget(null);
             return;
         }
@@ -215,5 +220,14 @@ public class GameReducer {
             }
         }
         return terbaik;
+    }
+
+    private void sweepDeadObjects(GameState currentState){
+        currentState.getDestroyers().removeIf(d -> !d.getAlive());
+        currentState.getBullets().removeIf(b -> !b.getAlive());
+    }
+
+    private void updateAchievement(GameState currentState){
+        currentState.setAchievement(Tachievement.hitungAchievement(currentState.getDestroyerDefeated(), currentState.getFireExtinguished()));
     }
 }
