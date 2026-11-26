@@ -13,7 +13,7 @@ public class GameReducer {
     private static final double HIT_RADIUS = 4;
     private static final double DESTROYER_RADIUS = 15;
     private static final double ECO_RADIUS = 15;
-    private static final double BULLET_RADIUS = 15;
+    private static final double BULLET_RADIUS = 4;
     private static final double MOVE_MARGIN = 20;
     private static final int IGNITE_INTERVAL = 10;
     private static final int BURN_DURATION_TICKS = 300;
