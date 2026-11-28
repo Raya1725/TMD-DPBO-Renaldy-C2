@@ -5,6 +5,7 @@
 
 import javax.swing.SwingUtilities;
 
+import intent.GameState;
 import view.AudioPlayer;
 import view.StartMenu;
 

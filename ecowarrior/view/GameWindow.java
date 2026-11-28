@@ -29,6 +29,7 @@ public class GameWindow extends JFrame {
           this.menu = menu;
           add(panel);
           setTitle("EcoWarrior");
+          setResizable(false);
           pack();
           setDefaultCloseOperation(DISPOSE_ON_CLOSE);
           addWindowListener(new WindowAdapter() {

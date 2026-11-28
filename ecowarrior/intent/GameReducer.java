@@ -1,6 +1,8 @@
 package intent;
 
 import model.*;
+import java.util.ArrayList;
+import java.util.List;
 
 public class GameReducer {
     private static final int INTERVAL_SPAWN = 60;
@@ -15,8 +17,11 @@ public class GameReducer {
     private static final double ECO_RADIUS = 15;
     private static final double BULLET_RADIUS = 4;
     private static final double MOVE_MARGIN = 20;
-    private static final int IGNITE_INTERVAL = 10;
-    private static final int BURN_DURATION_TICKS = 300;
+    private static final int BURN_DURATION_TICKS = 420;
+    private static final int BURN_COOLDOWN_TICKS = 180;
+    private static final int SPREAD_TICKS = 300;
+    private static final int[] NEIGHBOR_ROW = {-1, 1, 0, 0};
+    private static final int[] NEIGHBOR_COL = {0, 0, -1, 1};
 
     public GameState reduce(GameState currentState, GameIntent intent){
         if(currentState.getStatus() == GameStatus.GAME_OVER){
@@ -34,6 +39,10 @@ public class GameReducer {
             }
             return currentState;
         }
+    }
+
+    public static int getBurnCooldownTicks(){
+        return BURN_COOLDOWN_TICKS;
     }
 
     private void tick(GameState currentState, GameIntent intent){
@@ -78,33 +87,77 @@ public class GameReducer {
 
     private void moveDestroyers(GameState currentState){
         for(Destroyer D : currentState.getDestroyers()){
-            if(D.distanceTo(D.getDesX(), D.getDesY()) == 0){
-                D.setDesX(MOVE_MARGIN + currentState.getRandom().nextDouble() * (GameState.getAreaWidth() - 2 * MOVE_MARGIN));
-                D.setDesY(MOVE_MARGIN + currentState.getRandom().nextDouble() * (GameState.getAreaHeight() - 2 * MOVE_MARGIN));
-            }
-            D.moveToward(D.getDesX(), D.getDesY(), D.getSpeed());
             D.setFireDropCounter(D.getFireDropCounter() + 1);
-            if(D.getFireDropCounter() >= IGNITE_INTERVAL){
-                igniteField(currentState, D);
+            if(D.getFireDropCounter() >= BURN_COOLDOWN_TICKS){
+                huntTree(currentState, D);
+            }
+            else{
+                wander(currentState, D);
             }
         }
     }
 
-    private void igniteField(GameState currentState, Destroyer D){
-        int kolom = (int) (D.getX() / GameState.getCellSize());
-        int baris = (int) (D.getY() / GameState.getCellSize());
-        Field f = currentState.getFields().get(baris * GameState.getCols() + kolom);
+    private boolean isTreeBurnable(GameState currentState, Tree T){
+        return currentState.getFields().get(T.getFieldIndex()).getState() == FieldState.HEALTHY;
+    }
+
+    private Tree pickTree(GameState currentState){
+        List<Tree> candidates = new ArrayList<>();
+        for(Tree t : currentState.getTrees()){
+            if(isTreeBurnable(currentState, t)){
+                candidates.add(t);
+            }
+        }
+        if(candidates.isEmpty()){
+            return null;
+        }
+        return candidates.get(currentState.getRandom().nextInt(candidates.size()));
+    }
+
+    private void huntTree(GameState currentState, Destroyer D){
+        if(D.getTargetTree() == null || !isTreeBurnable(currentState, D.getTargetTree())){
+            D.setTargetTree(pickTree(currentState));
+            if(D.getTargetTree() == null){
+                wander(currentState, D);
+                return;
+            }
+        }
+        Tree tree = D.getTargetTree();
+        D.setDesX(tree.getX());
+        D.setDesY(tree.getY());
+        D.moveToward(tree.getX(), tree.getY(), D.getSpeed());
+        if(D.distanceTo(tree.getX(), tree.getY()) == 0){
+            burnTree(currentState, D, tree);
+        }
+    }
+
+    private void burnTree(GameState currentState, Destroyer D, Tree T){
+        Field f = currentState.getFields().get(T.getFieldIndex());
         if(f.getState() == FieldState.HEALTHY){
             f.setState(FieldState.BURNING);
             f.setBurnTicks(0);
         }
         D.setFireDropCounter(0);
+        D.setTargetTree(null);
     }
 
+    private void wander(GameState currentState, Destroyer D){
+        if(D.distanceTo(D.getDesX(), D.getDesY()) == 0){
+            D.setDesX(MOVE_MARGIN + currentState.getRandom().nextDouble() * (GameState.getAreaWidth() - 2 * MOVE_MARGIN));
+            D.setDesY(MOVE_MARGIN + currentState.getRandom().nextDouble() * (GameState.getAreaHeight() - 2 * MOVE_MARGIN));
+        }
+        D.moveToward(D.getDesX(), D.getDesY(), D.getSpeed());
+    }
+
+
     private void updateField(GameState currentState){
-        for(Field F : currentState.getFields()){
+        for(int i = 0; i < currentState.getFields().size(); i++){
+            Field F = currentState.getFields().get(i);
             if(F.getState() == FieldState.BURNING){
                 F.setBurnTicks(F.getBurnTicks() + 1);
+                if(F.getBurnTicks() == SPREAD_TICKS){
+                    spreadFire(currentState, i);
+                }
                 if(F.getBurnTicks() >= BURN_DURATION_TICKS){
                     F.setState(FieldState.BURNT);
                     currentState.setBurntCount(currentState.getBurntCount() + 1);
@@ -113,6 +166,24 @@ public class GameReducer {
         }
         if(currentState.getBurntCount() >= currentState.getFields().size()){
             currentState.setStatus(GameStatus.GAME_OVER);
+        }
+    }
+
+    private void spreadFire(GameState currentState, int index){
+        int rows = GameState.getRows();
+        int cols = GameState.getCols();
+        int row = index / GameState.getCols();
+        int col = index % GameState.getCols();
+        for(int i = 0; i < NEIGHBOR_ROW.length; i++){
+            int r = row + NEIGHBOR_ROW[i];
+            int c = col + NEIGHBOR_COL[i];
+            if(r >= 0 && r < rows && c >= 0 && c < cols){
+                Field neighbor = currentState.getFields().get(r * cols + c);
+                if(neighbor.getState() == FieldState.HEALTHY){
+                    neighbor.setState(FieldState.BURNING);
+                    neighbor.setBurnTicks(0);
+                }
+            }
         }
     }
 
@@ -188,6 +259,9 @@ public class GameReducer {
             }
         }
         if(kandidat == null){
+            if(x < 0 || x >= GameState.getAreaWidth() || y < 0 || y >= GameState.getAreaHeight()){
+                return null;
+            }
             int kolom = (int) (x/GameState.getCellSize());
             int baris = (int) (y/GameState.getCellSize());
             Field f = currentState.getFields().get(baris * GameState.getCols() + kolom);
@@ -274,9 +348,6 @@ public class GameReducer {
         return MOVE_MARGIN;
     }
 
-    public static int getIgniteInterval() {
-        return IGNITE_INTERVAL;
-    }
 
     public static int getBurnDurationTicks() {
         return BURN_DURATION_TICKS;

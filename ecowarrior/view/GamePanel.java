@@ -1,11 +1,8 @@
 package view;
 
+import intent.GameReducer;
 import intent.GameState;
-import model.Bullet;
-import model.Destroyer;
-import model.EcoWarrior;
-import model.Field;
-import model.FieldState;
+import model.*;
 
 import java.awt.*;
 import javax.swing.AbstractAction;
@@ -30,9 +27,9 @@ public class GamePanel extends JPanel {
     private static final int HUD_BOX_HEIGHT = 46;
     private final Consumer<GameIntent> intentSender;
 
-    private static final String GRASS_HEALTHY_PATH = "assets/grass_healthy.png";
-    private static final String GRASS_BURNT_PATH = "assets/grass_burnt.png";
-    private static final String FIRE_PATH_PREFIX = "assets/fire_";
+    private static final String GRASS_HEALTHY_PATH = "assets/GrassTile/grass_healthy.png";
+    private static final String GRASS_BURNT_PATH = "assets/GrassTile/grass_burnt.png";
+    private static final String FIRE_PATH_PREFIX = "assets/Fire/fire_";
     private static final String PATH_SUFFIX = ".png";
     private static final int FIRE_FRAME_COUNT = 8;
     private static final int FIRE_FRAME_DURATION_MS = 100;
@@ -47,9 +44,9 @@ public class GamePanel extends JPanel {
             {30, 40}
     };
 
-    private static final String WARRIOR_IDLE_PATH_PREFIX = "assets/warrior_idle_";
-    private static final String WARRIOR_RUN_PATH_PREFIX = "assets/warrior_run_";
-    private static final String WARRIOR_ATTACK_PATH_PREFIX = "assets/warrior_attack_";
+    private static final String WARRIOR_IDLE_PATH_PREFIX = "assets/EcoWarrior/warrior_idle_";
+    private static final String WARRIOR_RUN_PATH_PREFIX = "assets/EcoWarrior/warrior_run_";
+    private static final String WARRIOR_ATTACK_PATH_PREFIX = "assets/EcoWarrior/warrior_attack_";
     private static final int WARRIOR_FRAME_START_INDEX = 1;
     private static final int WARRIOR_FRAME_COUNT = 4;
     private static final int WARRIOR_IDLE_FRAME_MS = 200;
@@ -60,6 +57,22 @@ public class GamePanel extends JPanel {
     private static final Color BURNING_FALLBACK_COLOR = new Color(255, 60, 0, 140);
     private static final Color GRID_COLOR = new Color(0, 0, 0, 60);
 
+    private static final String TREE_HEALTHY_PATH_PREFIX = "assets/tree/tree_healthy_";
+    private static final String TREE_BURNT_PATH_PREFIX = "assets/tree/tree_burnt_";
+    private static final int TREE_START_INDEX = 1;
+    private static final double TREE_FLAME_SIZE_RATIO = 0.45;
+    private static final int TREE_PLACEHOLDER_WIDTH = 30;
+    private static final int TREE_PLACEHOLDER_HEIGHT = 50;
+    private static final double[][] TREE_FLAME_OFFSETS = {
+            {0.30, 0.28},
+            {0.09, 0.16},
+            {0.45, 0.08},
+            {0.27, 0.0}
+    };
+    private static final Color TREE_HEALTHY_COLOR = Color.GREEN;
+    private static final Color TREE_BURTNING_COLOR = Color.ORANGE;
+    private static final Color TREE_BURNT_COLOR = Color.DARK_GRAY;
+
     private final GameState currentState;
     private final Object lock;
     private final BufferedImage grassHealthyImage;
@@ -68,6 +81,8 @@ public class GamePanel extends JPanel {
     private final BufferedImage[] warriorIdleFrames;
     private final BufferedImage[] warriorRunFrames;
     private final BufferedImage[] warriorAttackFrames;
+    private final BufferedImage[] treeHealthyImages;
+    private final BufferedImage[] treeBurntImages;
 
     public GamePanel(GameState currentState, Object lock, Consumer<GameIntent> intentSender){
         this.currentState = currentState;
@@ -80,6 +95,8 @@ public class GamePanel extends JPanel {
         this.warriorIdleFrames = loadFrame(WARRIOR_IDLE_PATH_PREFIX, WARRIOR_FRAME_COUNT, WARRIOR_FRAME_START_INDEX);
         this.warriorAttackFrames = loadFrame(WARRIOR_ATTACK_PATH_PREFIX, WARRIOR_FRAME_COUNT, WARRIOR_FRAME_START_INDEX);
         this.warriorRunFrames = loadFrame(WARRIOR_RUN_PATH_PREFIX, WARRIOR_FRAME_COUNT, WARRIOR_FRAME_START_INDEX);
+        this.treeHealthyImages = loadFrame(TREE_HEALTHY_PATH_PREFIX, GameState.getTreeVariantCount(), TREE_START_INDEX);
+        this.treeBurntImages = loadFrame(TREE_BURNT_PATH_PREFIX, GameState.getTreeVariantCount(), TREE_START_INDEX);
         setupMouse();
         setupKeyboard();
     }
@@ -89,6 +106,7 @@ public class GamePanel extends JPanel {
         super.paintComponent(g);
         synchronized (lock){
             drawFields(g);
+            drawTrees(g);
             drawBunkers(g);
             drawUnit(g);
             drawHud(g);
@@ -206,9 +224,61 @@ public class GamePanel extends JPanel {
         }
         g.setColor(GRID_COLOR);
         g.drawRect(cellX, cellY, size, size);
-        if(f.getState() == FieldState.BURNING){
+        if(f.getState() == FieldState.BURNING && !f.getHasTree()){
             drawFlames(g, f, cellX, cellY);
         }
+    }
+
+    private double burnProgress(Field f){
+        return Math.min(1.0, (double) f.getBurnTicks() / GameReducer.getBurnDurationTicks());
+    }
+
+    private void drawWithAlpha(Graphics g, BufferedImage image, int x, int y, float alpha){
+        Graphics2D g2 = (Graphics2D) g;
+        Composite old = g2.getComposite();
+        g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+        g2.drawImage(image, x, y, null);
+        g2.setComposite(old);
+    }
+
+    private void drawTrees(Graphics g){
+        for(Tree t : currentState.getTrees()){
+            drawTree(g, t);
+        }
+    }
+
+    private void drawTree(Graphics g, Tree t){
+        Field f = currentState.getFields().get(t.getFieldIndex());
+        int variant = t.getVariant();
+        if(treeHealthyImages == null || treeBurntImages == null){
+            g.fillRect((int) t.getX(), (int) t.getY(), TREE_PLACEHOLDER_WIDTH, TREE_PLACEHOLDER_HEIGHT);
+        }
+        else{
+            BufferedImage image = treeHealthyImages[variant];
+            int x = (int) (t.getX() -  image.getWidth()/ 2.0);
+            int y = (int) (t.getY() - image.getHeight());
+            if(f.getState() == FieldState.HEALTHY){
+                g.drawImage(treeHealthyImages[variant], x, y, null);
+            }
+            else if(f.getState() == FieldState.BURNING){
+                g.drawImage(treeHealthyImages[variant], x, y, null);
+                drawWithAlpha(g, treeBurntImages[variant], x, y, (float) burnProgress(f));
+                int[][] offsets = scaledOffsets(TREE_FLAME_OFFSETS, image.getWidth(), image.getHeight());
+                drawFlameSet(g, offsets, flameCountFor(f), x, y, (int) (image.getWidth() * TREE_FLAME_SIZE_RATIO), t.getFieldIndex());
+            }
+            else{
+                g.drawImage(treeBurntImages[variant], x, y, null);
+            }
+        }
+    }
+
+    private int[][] scaledOffsets(double[][] ratios, int width, int height){
+        int[][] result = new int[ratios.length][2];
+        for(int i = 0; i < ratios.length; i++){
+            result[i][0] = (int) (ratios[i][0] * width);
+            result[i][1] = (int) (ratios[i][1] * height);
+        }
+        return result;
     }
 
     private BufferedImage imageFor(FieldState status){
@@ -225,13 +295,20 @@ public class GamePanel extends JPanel {
         }
         else{
             int fireWidth = (int) (GameState.getCellSize() * FIRE_SIZE_RATIO);
-            int fireHeight = (fireWidth * fireFrames[0].getHeight() / fireFrames[0].getWidth());
             int tilePhase = (int) (f.getX() / GameState.getCellSize()) * TILE_PHASE_STEP + (int) (f.getY() / GameState.getCellSize());
-            long tick = System.currentTimeMillis() / FIRE_FRAME_DURATION_MS;
-            for(int i = 0; i < FLAME_OFFSETS.length; i++){
-                int frame = (int) ((tick + tilePhase + i * FIRE_PHASE_STEP) % FIRE_FRAME_COUNT);
-                g.drawImage(fireFrames[frame], cellX + FLAME_OFFSETS[i][0], cellY + FLAME_OFFSETS[i][1], fireWidth, fireHeight, null);
-            }
+            drawFlameSet(g, FLAME_OFFSETS, FLAME_OFFSETS.length, cellX, cellY, fireWidth, tilePhase);
+        }
+    }
+
+    private void drawFlameSet(Graphics g, int[][] offsets, int count, int basex, int baseY, int flameWidth, int phase){
+        if(fireFrames == null){
+            return;
+        }
+        int flameHeight = flameWidth * fireFrames[0].getHeight() / fireFrames[0].getWidth();
+        long tick = System.currentTimeMillis() / FIRE_FRAME_DURATION_MS;
+        for(int i = 0; i < count; i++){
+            int frame = (int) ((tick + phase + i * FIRE_PHASE_STEP) % FIRE_FRAME_COUNT);
+            g.drawImage(fireFrames[frame], basex + offsets[i][0], baseY + offsets[i][1], flameWidth, flameHeight, null);
         }
     }
 
@@ -243,6 +320,10 @@ public class GamePanel extends JPanel {
             int index = (int) ((System.currentTimeMillis() / frameDurationMs) % frames.length);
             return frames[index];
         }
+    }
+
+    private int flameCountFor(Field f){
+        return 1 + (int) (burnProgress(f) * TREE_FLAME_OFFSETS.length);
     }
 
     private BufferedImage warriorImagefor(EcoWarrior warrior){

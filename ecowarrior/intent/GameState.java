@@ -4,8 +4,12 @@ import model.Bullet;
 import model.Destroyer;
 import model.EcoWarrior;
 import model.Field;
+import model.Tree;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Random;
 
 public class GameState {
@@ -18,6 +22,10 @@ public class GameState {
     private static final double CELL_SIZE = 100;
     private static final int ROWS = (int) (AREA_HEIGHT / CELL_SIZE);
     private static final int COLS = (int) (AREA_WIDTH / CELL_SIZE);
+    private static final int TREE_COUNT = 24;
+    private static final int TREE_JITTER = 25;
+    private static final int TREE_RADIUS = 10;
+    private static final int TREE_VARIANT_COUNT = 3;
 
 
     private ArrayList<EcoWarrior> ecoWarriors;
@@ -32,12 +40,14 @@ public class GameState {
     private int spawnDestroyer;
     private Random random;
     private int burntCount;
+    private final ArrayList<Tree> trees;
 
     public GameState(){
         this.ecoWarriors = new ArrayList<>();
         this.destroyers = new ArrayList<>();
         this.bullets = new ArrayList<>();
         this.fields = new ArrayList<>();
+        this.trees = new ArrayList<>();
         for(int baris = 0; baris < ROWS; baris++){
             for(int kolom = 0; kolom < COLS; kolom++){
                 double x = kolom * CELL_SIZE + CELL_SIZE / 2;
@@ -54,6 +64,28 @@ public class GameState {
         this.spawnDestroyer = 0;
         this.random = new Random();
         this.burntCount = 0;
+        generateTree();
+    }
+
+    public void generateTree(){
+        trees.clear();
+        for(Field f : fields){
+            f.setHasTree(false);
+        }
+        List<Integer> indices = new ArrayList<>();
+        for(int i = 0; i < fields.size(); i++){
+            indices.add(i);
+        }
+        Collections.shuffle(indices, random);
+        for(int i = 0; i < TREE_COUNT; i++){
+            int index = indices.get(i);
+            Field f = fields.get(index);
+            double dX = random.nextInt(2 * TREE_JITTER + 1) - TREE_JITTER;
+            double dY = random.nextInt(2 * TREE_JITTER + 1) - TREE_JITTER;
+            trees.add(new Tree(f.getX() + dX, f.getY() + dY, TREE_RADIUS, index, random.nextInt(TREE_VARIANT_COUNT)));
+            f.setHasTree(true);
+        }
+        trees.sort((Comparator.comparingDouble(Tree::getY)));
     }
 
     public ArrayList<Bullet> getBullets() {
@@ -101,6 +133,9 @@ public class GameState {
 
     public int getBurntCount() {
         return burntCount;
+    }
+    public ArrayList<Tree> getTrees(){
+        return this.trees;
     }
 
     public void setBullets(ArrayList<Bullet> bullets) {
@@ -185,5 +220,9 @@ public class GameState {
 
     public static int getCols() {
         return COLS;
+    }
+
+    public static int getTreeVariantCount(){
+        return TREE_VARIANT_COUNT;
     }
 }
