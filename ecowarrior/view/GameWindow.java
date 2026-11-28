@@ -9,6 +9,7 @@ import intent.GameIntent;
 import intent.GameStatus;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import javax.swing.SwingUtilities;
 
 public class GameWindow extends JFrame {
      private static final int FRAME_DELAY_MS = 16;
@@ -17,17 +18,19 @@ public class GameWindow extends JFrame {
      private final GamePanel panel;
      private final Object lock;
      private volatile boolean running;
+     private StartMenu menu;
 
-     public GameWindow(String username){
+     public GameWindow(String username, StartMenu menu){
           this.state = new GameState();
           state.setUsername(username);
           this.reducer = new GameReducer();
           this.lock = new Object();
           this.panel = new GamePanel(state, lock, this::dispatch);
+          this.menu = menu;
           add(panel);
           setTitle("EcoWarrior");
           pack();
-          setDefaultCloseOperation(EXIT_ON_CLOSE);
+          setDefaultCloseOperation(DISPOSE_ON_CLOSE);
           addWindowListener(new WindowAdapter() {
                @Override
                public void windowClosing(WindowEvent e) {
@@ -60,6 +63,7 @@ public class GameWindow extends JFrame {
                          this.running = false;
                     }
                }
+               finishGame();
           });
           thread.start();
      }
@@ -67,6 +71,17 @@ public class GameWindow extends JFrame {
      private boolean isGameOver(){
           synchronized (lock){
                return GameStatus.GAME_OVER == state.getStatus();
+          }
+     }
+
+     private void finishGame(){
+          synchronized (lock){
+               int desKalah = state.getDestroyerDefeated();
+               int apiPadam = state.getFireExtinguished();
+               SwingUtilities.invokeLater(() -> {
+                    dispose();
+                    menu.saveAndShow(state.getUsername(), desKalah, apiPadam);
+               });
           }
      }
 }

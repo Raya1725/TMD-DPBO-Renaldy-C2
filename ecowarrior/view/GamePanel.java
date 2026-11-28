@@ -6,14 +6,14 @@ import model.Destroyer;
 import model.EcoWarrior;
 import model.Field;
 import model.FieldState;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Graphics;
+
+import java.awt.*;
 import javax.swing.AbstractAction;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
 import java.util.function.Consumer;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -30,14 +30,56 @@ public class GamePanel extends JPanel {
     private static final int HUD_BOX_HEIGHT = 46;
     private final Consumer<GameIntent> intentSender;
 
-    private GameState currentState;
+    private static final String GRASS_HEALTHY_PATH = "assets/grass_healthy.png";
+    private static final String GRASS_BURNT_PATH = "assets/grass_burnt.png";
+    private static final String FIRE_PATH_PREFIX = "assets/fire_";
+    private static final String PATH_SUFFIX = ".png";
+    private static final int FIRE_FRAME_COUNT = 8;
+    private static final int FIRE_FRAME_DURATION_MS = 100;
+    private static final int FIRE_PHASE_STEP = 2;
+    private static final int TILE_PHASE_STEP = 3;
+    private static final double FIRE_SIZE_RATIO = 0.42;
+    private static final int FIRE_FRAME_START_INDEX = 0;
+    private static final int[][] FLAME_OFFSETS = {
+            {36, 4},
+            {6, 14},
+            {62, 18},
+            {30, 40}
+    };
+
+    private static final String WARRIOR_IDLE_PATH_PREFIX = "assets/warrior_idle_";
+    private static final String WARRIOR_RUN_PATH_PREFIX = "assets/warrior_run_";
+    private static final String WARRIOR_ATTACK_PATH_PREFIX = "assets/warrior_attack_";
+    private static final int WARRIOR_FRAME_START_INDEX = 1;
+    private static final int WARRIOR_FRAME_COUNT = 4;
+    private static final int WARRIOR_IDLE_FRAME_MS = 200;
+    private static final int WARRIOR_RUN_FRAME_MS = 120;
+    private static final int WARRIOR_ATTACK_FRAME_MS = 80;
+    private static final boolean WARRIOR_FACES_LEFT_BY_DEFAULT = true;
+
+    private static final Color BURNING_FALLBACK_COLOR = new Color(255, 60, 0, 140);
+    private static final Color GRID_COLOR = new Color(0, 0, 0, 60);
+
+    private final GameState currentState;
     private final Object lock;
+    private final BufferedImage grassHealthyImage;
+    private final BufferedImage grassBurntImage;
+    private final BufferedImage[] fireFrames;
+    private final BufferedImage[] warriorIdleFrames;
+    private final BufferedImage[] warriorRunFrames;
+    private final BufferedImage[] warriorAttackFrames;
 
     public GamePanel(GameState currentState, Object lock, Consumer<GameIntent> intentSender){
         this.currentState = currentState;
         this.lock = lock;
         this.intentSender = intentSender;
         setPreferredSize(new Dimension((int) GameState.getAreaWidth(), (int) GameState.getAreaHeight()));
+        this.grassHealthyImage = ImageLoader.load(GRASS_HEALTHY_PATH);
+        this.grassBurntImage = ImageLoader.load(GRASS_BURNT_PATH);
+        this.fireFrames = loadFrame(FIRE_PATH_PREFIX, FIRE_FRAME_COUNT, FIRE_FRAME_START_INDEX);
+        this.warriorIdleFrames = loadFrame(WARRIOR_IDLE_PATH_PREFIX, WARRIOR_FRAME_COUNT, WARRIOR_FRAME_START_INDEX);
+        this.warriorAttackFrames = loadFrame(WARRIOR_ATTACK_PATH_PREFIX, WARRIOR_FRAME_COUNT, WARRIOR_FRAME_START_INDEX);
+        this.warriorRunFrames = loadFrame(WARRIOR_RUN_PATH_PREFIX, WARRIOR_FRAME_COUNT, WARRIOR_FRAME_START_INDEX);
         setupMouse();
         setupKeyboard();
     }
@@ -54,14 +96,8 @@ public class GamePanel extends JPanel {
     }
 
     private void drawFields(Graphics g){
-        int ukuran = (int) GameState.getCellSize();
         for(Field f : currentState.getFields()){
-            int x = (int) (f.getX() - GameState.getCellSize() / 2);
-            int y = (int) (f.getY() - GameState.getCellSize() / 2);
-            g.setColor(warnaPetak(f.getState()));
-            g.fillRect(x, y, ukuran, ukuran);
-            g.setColor(Color.DARK_GRAY);
-            g.drawRect(x, y, ukuran, ukuran);
+            drawField(g, f);
         }
     }
 
@@ -102,7 +138,7 @@ public class GamePanel extends JPanel {
             drawCircle(g, d.getX(), d.getY(), d.getRadius(), Color.MAGENTA);
         }
         for(EcoWarrior w : currentState.getEcoWarriors()){
-            drawCircle(g, w.getX(), w.getY(), w.getRadius(), Color.YELLOW);
+            drawWarrior(g, w);
         }
         for(Bullet b : currentState.getBullets()){
             drawCircle(g, b.getX(), b.getY(), b.getRadius(), Color.WHITE);
@@ -143,5 +179,104 @@ public class GamePanel extends JPanel {
 
     public static int getBulletDrawRadius() {
         return BULLET_DRAW_RADIUS;
+    }
+
+    private BufferedImage[] loadFrame(String pathPrefix, int frameCount, int startIndex){
+        BufferedImage[] frame = new BufferedImage[frameCount];
+        for(int i = 0; i < frameCount; i++){
+            frame[i] = ImageLoader.load(pathPrefix + (startIndex + i) + PATH_SUFFIX);
+            if(frame[i] == null){
+                return null;
+            }
+        }
+        return frame;
+    }
+
+    private void drawField(Graphics g, Field f){
+        int cellX = (int) (f.getX() - GameState.getCellSize() / 2);
+        int cellY = (int) (f.getY() - GameState.getCellSize() / 2);
+        int size = (int) (GameState.getCellSize());
+        BufferedImage tile = imageFor(f.getState());
+        if(tile == null){
+            g.setColor(warnaPetak(f.getState()));
+            g.fillRect(cellX, cellY, size, size);
+        }
+        else{
+            g.drawImage(tile, cellX, cellY, size, size, null);
+        }
+        g.setColor(GRID_COLOR);
+        g.drawRect(cellX, cellY, size, size);
+        if(f.getState() == FieldState.BURNING){
+            drawFlames(g, f, cellX, cellY);
+        }
+    }
+
+    private BufferedImage imageFor(FieldState status){
+        if(status == FieldState.BURNT){
+            return grassBurntImage;
+        }
+        return grassHealthyImage;
+    }
+
+    private void drawFlames(Graphics g, Field f, int cellX, int cellY){
+        if(fireFrames == null){
+            g.setColor(BURNING_FALLBACK_COLOR);
+            g.fillRect(cellX, cellY, (int) GameState.getCellSize(), (int) GameState.getCellSize());
+        }
+        else{
+            int fireWidth = (int) (GameState.getCellSize() * FIRE_SIZE_RATIO);
+            int fireHeight = (fireWidth * fireFrames[0].getHeight() / fireFrames[0].getWidth());
+            int tilePhase = (int) (f.getX() / GameState.getCellSize()) * TILE_PHASE_STEP + (int) (f.getY() / GameState.getCellSize());
+            long tick = System.currentTimeMillis() / FIRE_FRAME_DURATION_MS;
+            for(int i = 0; i < FLAME_OFFSETS.length; i++){
+                int frame = (int) ((tick + tilePhase + i * FIRE_PHASE_STEP) % FIRE_FRAME_COUNT);
+                g.drawImage(fireFrames[frame], cellX + FLAME_OFFSETS[i][0], cellY + FLAME_OFFSETS[i][1], fireWidth, fireHeight, null);
+            }
+        }
+    }
+
+    private BufferedImage currentFrame(BufferedImage[] frames, int frameDurationMs){
+        if(frames == null || frames.length == 0){
+            return null;
+        }
+        else{
+            int index = (int) ((System.currentTimeMillis() / frameDurationMs) % frames.length);
+            return frames[index];
+        }
+    }
+
+    private BufferedImage warriorImagefor(EcoWarrior warrior){
+        if(warrior.getCooldown() > 0){
+            return currentFrame(warriorAttackFrames, WARRIOR_ATTACK_FRAME_MS);
+        }
+        if(warrior.getTarget() != null){
+            return currentFrame(warriorRunFrames, WARRIOR_RUN_FRAME_MS);
+        }
+        return currentFrame(warriorIdleFrames, WARRIOR_IDLE_FRAME_MS);
+    }
+
+    private boolean isFacingLeft(EcoWarrior warrior){
+        if(warrior.getTarget() == null){
+            return WARRIOR_FACES_LEFT_BY_DEFAULT;
+        }
+        return warrior.getTarget().getX() < warrior.getX();
+    }
+
+    private void drawWarrior(Graphics g, EcoWarrior warrior){
+        BufferedImage image = warriorImagefor(warrior);
+        if(image == null){
+            drawCircle(g, warrior.getX(), warrior.getY(), warrior.getRadius(), Color.YELLOW);
+            return;
+        }
+        int width = image.getWidth();
+        int height = image.getHeight();
+        int x = (int) (warrior.getX() - width / 2.0);
+        int y = (int) (warrior.getY() - height / 2.0);
+        if(!isFacingLeft(warrior)){
+            g.drawImage(image, x, y, null);
+        }
+        else{
+            g.drawImage(image, x + width, y, x, y + height, 0, 0, width, height, null);
+        }
     }
 }

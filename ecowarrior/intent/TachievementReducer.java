@@ -5,6 +5,7 @@ import model.Tachievement;
 import java.util.ArrayList;
 
 public class TachievementReducer {
+    private static final String ERROR_EMPTY_USERNAME = "Username tidak boleh kosong";
 
     public TachievementState reduce(TachievementState currentState, TachievementIntent intent){
         if(intent.getType() == TachievementIntentType.LOAD_TACHIEVEMENT){
@@ -40,6 +41,11 @@ public class TachievementReducer {
     }
 
     private void startPlay(TachievementState currentState, TachievementIntent intent){
+        if(intent.getUsername() == null || intent.getUsername().isBlank()){
+            currentState.setError(ERROR_EMPTY_USERNAME);
+            currentState.setCanPlay(false);
+            return;
+        }
         TabelTachievement tabel = null;
         try{
             tabel = new TabelTachievement();
