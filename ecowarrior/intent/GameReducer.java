@@ -22,6 +22,8 @@ public class GameReducer {
     private static final int SPREAD_TICKS = 300;
     private static final int[] NEIGHBOR_ROW = {-1, 1, 0, 0};
     private static final int[] NEIGHBOR_COL = {0, 0, -1, 1};
+    private static final int IGNITE_TICK = 90;
+    private static final int EXTINGUISHED_TICK = 60;
 
     public GameState reduce(GameState currentState, GameIntent intent){
         if(currentState.getStatus() == GameStatus.GAME_OVER){
@@ -52,6 +54,13 @@ public class GameReducer {
         updateWarriors(currentState);
         moveBullets(currentState);
         sweepDeadObjects(currentState);
+    }
+
+    private void progressIgnite(GameState currentState, Destroyer D, Tree T){
+        D.setIgniteTicks(D.getIgniteTicks() + 1);
+        if(D.getIgniteTicks() >= IGNITE_TICK){
+            burnTree(currentState, D, T);
+        }
     }
 
     private void handleClick(GameState currentState, GameIntent intent){
@@ -116,6 +125,7 @@ public class GameReducer {
 
     private void huntTree(GameState currentState, Destroyer D){
         if(D.getTargetTree() == null || !isTreeBurnable(currentState, D.getTargetTree())){
+            D.setIgniteTicks(0);
             D.setTargetTree(pickTree(currentState));
             if(D.getTargetTree() == null){
                 wander(currentState, D);
@@ -127,7 +137,7 @@ public class GameReducer {
         D.setDesY(tree.getY());
         D.moveToward(tree.getX(), tree.getY(), D.getSpeed());
         if(D.distanceTo(tree.getX(), tree.getY()) == 0){
-            burnTree(currentState, D, tree);
+            progressIgnite(currentState, D, tree);
         }
     }
 
@@ -138,6 +148,7 @@ public class GameReducer {
             f.setBurnTicks(0);
         }
         D.setFireDropCounter(0);
+        D.setIgniteTicks(0);
         D.setTargetTree(null);
     }
 
@@ -209,6 +220,7 @@ public class GameReducer {
         }
         GameObject t = w.getTarget();
         if(!isTargetValid(t)){
+            w.setExtinguishedTick(0);
             w.setTarget(null);
             return;
         }
@@ -216,10 +228,11 @@ public class GameReducer {
             w.moveToward(t.getX(), t.getY(), w.getSpeed());
             return;
         }
-        if(w.getCooldown() == 0){
-            currentState.getBullets().add(new Bullet(w.getX(), w.getY(), BULLET_RADIUS, BULLET_SPEED, t));
-            w.setCooldown(COOLDOWN_TICKS);
+        if(t instanceof Field){
+            extinguished(currentState, w, (Field) t);
+            return;
         }
+        shootAt(currentState, w, t);
     }
 
     private void applyHit(GameState currentState, GameObject target){
@@ -300,6 +313,20 @@ public class GameReducer {
         currentState.getBullets().removeIf(b -> !b.getAlive());
     }
 
+    private void shootAt(GameState currentState, EcoWarrior W, GameObject t){
+        if(W.getCooldown() == 0){
+            currentState.getBullets().add(new Bullet(W.getX(), W.getY(), BULLET_RADIUS, BULLET_SPEED, t));
+            W.setCooldown(COOLDOWN_TICKS);
+        }
+    }
+
+    private void extinguished(GameState currentState, EcoWarrior W, Field f){
+        W.setExtinguishedTick(W.getExtinguishedTick() + 1);
+        if(W.getExtinguishedTick() >= EXTINGUISHED_TICK){
+            applyHit(currentState, f);
+        }
+    }
+
     public static int getIntervalSpawn() {
         return INTERVAL_SPAWN;
     }
@@ -346,6 +373,13 @@ public class GameReducer {
 
     public static double getMoveMargin() {
         return MOVE_MARGIN;
+    }
+
+    public static int getIgniteTick(){
+        return IGNITE_TICK;
+    }
+    public static int getExtinguishedTick(){
+        return EXTINGUISHED_TICK;
     }
 
 

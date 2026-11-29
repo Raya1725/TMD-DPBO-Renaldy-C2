@@ -7,6 +7,7 @@ public class Destroyer extends GameObject {
     private double desY;
     private int fireDropCounter = 0;
     private Tree targetTree;
+    private int igniteTicks;
 
     public Destroyer(double x, double y, double radius, double speed){
         super(x, y, radius);
@@ -14,6 +15,7 @@ public class Destroyer extends GameObject {
         this.desX = x;
         this.desY = y;
         this.targetTree = null;
+        this.igniteTicks = 0;
     }
 
     public double getSpeed(){
@@ -27,6 +29,9 @@ public class Destroyer extends GameObject {
     }
     public int getFireDropCounter(){
         return this.fireDropCounter;
+    }
+    public int getIgniteTicks(){
+        return this.igniteTicks;
     }
     public void setSpeed(double speed){
         this.speed = speed;
@@ -45,5 +50,8 @@ public class Destroyer extends GameObject {
     }
     public void setFireDropCounter(int fireDropCounter){
         this.fireDropCounter = fireDropCounter;
+    }
+    public void setIgniteTicks(int igniteTicks){
+        this.igniteTicks = igniteTicks;
     }
 }
