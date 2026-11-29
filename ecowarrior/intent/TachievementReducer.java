@@ -21,10 +21,10 @@ public class TachievementReducer {
     }
 
     private void loadData(TachievementState currentState){
-        TabelTachievement tabel = null;
+        TabelTachievement table = null;
         try{
-            tabel = new TabelTachievement();
-            currentState.setData(tabel.getAllData());
+            table = new TabelTachievement();
+            currentState.setData(table.getAllData());
             currentState.setError(null);
             currentState.setCanPlay(false);
 
@@ -33,10 +33,9 @@ public class TachievementReducer {
             currentState.setData(new ArrayList<>());
             currentState.setCanPlay(false);
         }
-        finally {
-           if(tabel != null){
-               tabel.close();
-           }
+        finally {if(table != null){
+            table.close();
+        }
         }
     }
 
@@ -46,13 +45,13 @@ public class TachievementReducer {
             currentState.setCanPlay(false);
             return;
         }
-        TabelTachievement tabel = null;
+        TabelTachievement table = null;
         try{
-            tabel = new TabelTachievement();
+            table = new TabelTachievement();
             Tachievement tachievement;
-            tachievement = tabel.getDataByUsername(intent.getUsername());
+            tachievement = table.getDataByUsername(intent.getUsername());
             if(tachievement == null){
-                tabel.insertData(intent.getUsername(), 0, 0,0);
+                table.insertData(intent.getUsername(), 0, 0,0);
             }
             currentState.setUsername(intent.getUsername());
             currentState.setCanPlay(true);
@@ -62,18 +61,18 @@ public class TachievementReducer {
             currentState.setCanPlay(false);
         }
         finally {
-            if(tabel != null){
-                tabel.close();
+            if(table != null){
+                table.close();
             }
         }
     }
 
     private void saveData(TachievementState currentState, TachievementIntent intent){
-        TabelTachievement tabel = null;
+        TabelTachievement table = null;
         try{
-            tabel = new TabelTachievement();
+            table = new TabelTachievement();
             Tachievement tachievement;
-            tachievement = tabel.getDataByUsername(intent.getUsername());
+            tachievement = table.getDataByUsername(intent.getUsername());
             if(tachievement == null){
                 currentState.setError("Tidak ditemukan username, data error");
                 currentState.setCanPlay(false);
@@ -82,15 +81,15 @@ public class TachievementReducer {
             int totalDestroyer = tachievement.getDestroyer() + intent.getDestroyer();
             int totalFire = tachievement.getFire() + intent.getFire();
             int achievementBaru = Tachievement.hitungAchievement(totalDestroyer, totalFire);
-            tabel.updateData(intent.getUsername(), totalDestroyer, totalFire, achievementBaru);
+            table.updateData(intent.getUsername(), totalDestroyer, totalFire, achievementBaru);
             loadData(currentState);
         } catch (Exception e) {
             currentState.setError(e.toString());
             currentState.setCanPlay(false);
         }
         finally {
-            if(tabel != null){
-                tabel.close();
+            if(table != null){
+                table.close();
             }
         }
     }

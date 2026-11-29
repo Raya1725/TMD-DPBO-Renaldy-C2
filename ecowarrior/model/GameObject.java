@@ -16,25 +16,25 @@ public class GameObject {
     }
 
     public double distanceTo(double x, double y){
-        double selisihX = x - this.x;
-        double selisihY = y - this.y;
-        selisihX = Math.pow(selisihX, 2);
-        selisihY = Math.pow(selisihY, 2);
+        double deltaX = x - this.x;
+        double deltaY = y - this.y;
+        deltaX = Math.pow(deltaX, 2);
+        deltaY = Math.pow(deltaY, 2);
 
-        return Math.sqrt(selisihX +  selisihY);
+        return Math.sqrt(deltaX +  deltaY);
     }
 
     public void moveToward(double x,  double y, double speed){
         double dX = x - this.x;
         double dY = y - this.y;
-        double jarak = distanceTo(x, y);
-        if(jarak <= speed){
+        double distance = distanceTo(x, y);
+        if(distance <= speed){
             this.x = x;
             this.y = y;
         }
         else{
-            this.x += dX / jarak * speed;
-            this.y += dY / jarak * speed;
+            this.x += dX / distance * speed;
+            this.y += dY / distance * speed;
         }
     }
 
@@ -47,7 +47,7 @@ public class GameObject {
     public double getRadius(){
         return this.radius;
     }
-    public boolean getAlive(){
+    public boolean isAlive(){
         return this.alive;
     }
     public void setX(double x){

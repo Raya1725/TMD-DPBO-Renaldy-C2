@@ -18,7 +18,7 @@ public class GameWindow extends JFrame {
      private final GamePanel panel;
      private final Object lock;
      private volatile boolean running;
-     private StartMenu menu;
+     private final StartMenu menu;
 
      public GameWindow(String username, StartMenu menu){
           this.state = new GameState();
@@ -58,7 +58,7 @@ public class GameWindow extends JFrame {
                     try{
                          Thread.sleep(FRAME_DELAY_MS);
                     } catch (InterruptedException e) {
-                        this.running = false;
+                         this.running = false;
                     }
                     if(isGameOver()){
                          this.running = false;

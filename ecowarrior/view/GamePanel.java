@@ -32,7 +32,6 @@ public class GamePanel extends JPanel {
     private static final int DESTROYER_WALK_FRAME_COUNT = 4;
     private static final int DESTROYER_BURN_FRAME_COUNT = 3;
     private static final int DESTROYER_WALK_FRAME_MS = 100;
-    private static final boolean DESTROYER_FACES_LEFT_BY_DEFAULT = false;
 
     private static final String GRASS_HEALTHY_PATH = "assets/GrassTile/grass_healthy.png";
     private static final String GRASS_BURNT_PATH = "assets/GrassTile/grass_burnt.png";
@@ -135,7 +134,7 @@ public class GamePanel extends JPanel {
         }
     }
 
-    private Color warnaPetak(FieldState status){
+    private Color fieldColor(FieldState status){
         switch (status){
             case BURNING:
                 return Color.RED;
@@ -211,7 +210,7 @@ public class GamePanel extends JPanel {
         if(d.getIgniteTicks() == 0){
             return;
         }
-        double progress = Math.min(1.0, (double) d.getIgniteTicks() / GameReducer.getIgniteTick());
+        double progress = Math.min(1.0, (double) d.getIgniteTicks() / GameReducer.getIgniteDurationTick());
         double topY = d.getY() - spriteHalfHeight(destroyerImageFor(d), d.getRadius()) - PROGRESS_BAR_GAP - PROGRESS_BAR_HEIGHT;
         drawProgressBar(g, d.getX(), topY, progress, IGNITE_BAR_COLOR);
     }
@@ -244,14 +243,6 @@ public class GamePanel extends JPanel {
         });
     }
 
-    public static int getBunkerSize() {
-        return BUNKER_SIZE;
-    }
-
-    public static int getBulletDrawRadius() {
-        return BULLET_DRAW_RADIUS;
-    }
-
     private BufferedImage[] loadFrame(String pathPrefix, int frameCount, int startIndex){
         BufferedImage[] frame = new BufferedImage[frameCount];
         for(int i = 0; i < frameCount; i++){
@@ -269,7 +260,7 @@ public class GamePanel extends JPanel {
         int size = (int) (GameState.getCellSize());
         BufferedImage tile = imageFor(f.getState());
         if(tile == null){
-            g.setColor(warnaPetak(f.getState()));
+            g.setColor(fieldColor(f.getState()));
             g.fillRect(cellX, cellY, size, size);
         }
         else{
@@ -388,7 +379,7 @@ public class GamePanel extends JPanel {
         return 1 + (int) (burnProgress(f) * TREE_FLAME_OFFSETS.length);
     }
 
-    private BufferedImage warriorImagefor(EcoWarrior warrior){
+    private BufferedImage warriorImageFor(EcoWarrior warrior){
         if(warrior.getCooldown() > 0){
             return currentFrame(warriorAttackFrames, WARRIOR_ATTACK_FRAME_MS);
         }
@@ -398,9 +389,9 @@ public class GamePanel extends JPanel {
         return currentFrame(warriorIdleFrames, WARRIOR_IDLE_FRAME_MS);
     }
 
-    private BufferedImage destroyerImageFor(Destroyer D){
-        if(D.getIgniteTicks() > 0 && destroyerBurnFrame != null){
-            return destroyerBurnFrame[burnPoseIndex(D)];
+    private BufferedImage destroyerImageFor(Destroyer destroyer){
+        if(destroyer.getIgniteTicks() > 0 && destroyerBurnFrame != null){
+            return destroyerBurnFrame[burnPoseIndex(destroyer)];
         }
         return currentFrame(destroyerWalkFrame, DESTROYER_WALK_FRAME_MS);
     }
@@ -412,12 +403,12 @@ public class GamePanel extends JPanel {
         return warrior.getTarget().getX() < warrior.getX();
     }
 
-    private boolean isFacingLeft(Destroyer D){
-        return D.getDesX() < D.getX();
+    private boolean isFacingLeft(Destroyer destroyer){
+        return destroyer.getDesX() < destroyer.getX();
     }
 
     private void drawWarrior(Graphics g, EcoWarrior warrior){
-        BufferedImage image = warriorImagefor(warrior);
+        BufferedImage image = warriorImageFor(warrior);
         if(image == null){
             drawCircle(g, warrior.getX(), warrior.getY(), warrior.getRadius(), Color.YELLOW);
             return;
@@ -425,13 +416,13 @@ public class GamePanel extends JPanel {
         drawSprite(g, image, warrior.getX(), warrior.getY(), isFacingLeft(warrior));
     }
 
-    private void drawDestroyer(Graphics g, Destroyer D){
-        BufferedImage image = destroyerImageFor(D);
+    private void drawDestroyer(Graphics g, Destroyer destroyer){
+        BufferedImage image = destroyerImageFor(destroyer);
         if(image == null){
-            drawCircle(g, D.getX(), D.getY(), D.getRadius(), Color.MAGENTA);
+            drawCircle(g, destroyer.getX(), destroyer.getY(), destroyer.getRadius(), Color.MAGENTA);
             return;
         }
-        drawSprite(g, image, D.getX(), D.getY(), isFacingLeft(D));
+        drawSprite(g, image, destroyer.getX(), destroyer.getY(), isFacingLeft(destroyer));
     }
 
     private void drawSprite(Graphics g, BufferedImage image, double centerX, double centerY, boolean faceLeft){
@@ -447,16 +438,16 @@ public class GamePanel extends JPanel {
         }
     }
 
-    private int burnPoseIndex(Destroyer D){
-        return D.getIgniteTicks() * DESTROYER_BURN_FRAME_COUNT / GameReducer.getIgniteTick();
+    private int burnPoseIndex(Destroyer destroyer){
+        return destroyer.getIgniteTicks() * DESTROYER_BURN_FRAME_COUNT / GameReducer.getIgniteDurationTick();
     }
 
     private void drawExtinguishedBar(Graphics g, EcoWarrior w){
-        if(w.getExtinguishedTick() == 0){
+        if(w.getExtinguishedTicks() == 0){
             return;
         }
-        double progress = Math.min(1.0, (double) w.getExtinguishedTick() / GameReducer.getExtinguishedTick());
-        double topY = w.getY() - spriteHalfHeight(warriorImagefor(w), w.getRadius()) - PROGRESS_BAR_GAP - PROGRESS_BAR_HEIGHT;
+        double progress = Math.min(1.0, (double) w.getExtinguishedTicks() / GameReducer.getExtinguishedDurationTick());
+        double topY = w.getY() - spriteHalfHeight(warriorImageFor(w), w.getRadius()) - PROGRESS_BAR_GAP - PROGRESS_BAR_HEIGHT;
         drawProgressBar(g, w.getX(), topY, progress, EXTINGUISHED_BAR_COLOR);
     }
 }
