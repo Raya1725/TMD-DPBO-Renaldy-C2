@@ -3,9 +3,10 @@
 //Objek untuk keberkahanNya maka saya tidak melakukan kecurangan seperti
 //yang telah dispesifikasikan. Aamiin.
 
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 
 import view.AudioPlayer;
+import view.BitMapFont;
 import view.StartMenu;
 
 public class Main {
@@ -16,5 +17,6 @@ public class Main {
             StartMenu menu = new StartMenu(audio);
             menu.showMenu();
         });
+        
     }
 }
