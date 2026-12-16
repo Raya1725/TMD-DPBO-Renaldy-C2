@@ -1,11 +1,9 @@
 package intent;
 
-import model.Tachievement;
-
 import java.util.ArrayList;
 
 public class TachievementState {
-    private ArrayList<Tachievement> data;
+    private ArrayList<TachievementRow> data;
     private String error;
     private boolean canPlay;
     private String username;
@@ -17,7 +15,7 @@ public class TachievementState {
         this.username = null;
     }
 
-    public ArrayList<Tachievement> getData(){
+    public ArrayList<TachievementRow> getData(){
         return this.data;
     }
 
@@ -33,7 +31,7 @@ public class TachievementState {
         return this.username;
     }
 
-    public void setData(ArrayList<Tachievement> data){
+    public void setData(ArrayList<TachievementRow> data){
         this.data = data;
     }
     public void setError(String error){

@@ -1,8 +1,6 @@
 package view;
 
-import intent.GameReducer;
-import intent.GameState;
-import model.*;
+import intent.*;
 
 import java.awt.*;
 import javax.swing.AbstractAction;
@@ -11,11 +9,10 @@ import javax.swing.KeyStroke;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
+import java.util.List;
 import java.util.function.Consumer;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import intent.GameIntent;
-import intent.GameIntentType;
 
 public class GamePanel extends JPanel {
     private static final int BUNKER_SIZE = 40;
@@ -24,7 +21,7 @@ public class GamePanel extends JPanel {
     private static final int HUD_Y_START = 520;
     private static final int HUD_LINE_HEIGHT = 20;
     private static final int HUD_BOX_WIDTH = 150;
-    private static final int HUD_BOX_HEIGHT = 46;
+    private static final int HUD_BOX_HEIGHT = 69;
     private final Consumer<GameIntent> intentSender;
     private static final String DESTROYER_WALK_PATH_PREFIX = "assets/Destroyer/demon_walk_";
     private static final String DESTROYER_BURN_PATH_PREFIX = "assets/Destroyer/demon_burn_";
@@ -95,6 +92,11 @@ public class GamePanel extends JPanel {
     private final BufferedImage[] treeBurntImages;
     private final BufferedImage[] destroyerWalkFrame;
     private final BufferedImage[] destroyerBurnFrame;
+    private List<FieldSnapshot> fieldSnapshots;
+    private List<DestroyerSnapshot> destroyerSnapshots;
+    private List<EcowarriorSnapshot> ecowarriorSnapshots;
+    private List<BulletSnapshot> bulletSnapshots;
+    private List<TreeSnapshot> treeSnapshots;
 
     public GamePanel(GameState currentState, Object lock, Consumer<GameIntent> intentSender){
         this.currentState = currentState;
@@ -119,6 +121,7 @@ public class GamePanel extends JPanel {
     protected void paintComponent(Graphics g){
         super.paintComponent(g);
         synchronized (lock){
+            refreshSnapshot();
             drawFields(g);
             drawTrees(g);
             drawBunkers(g);
@@ -129,12 +132,12 @@ public class GamePanel extends JPanel {
     }
 
     private void drawFields(Graphics g){
-        for(Field f : currentState.getFields()){
+        for(FieldSnapshot f : fieldSnapshots){
             drawField(g, f);
         }
     }
 
-    private Color fieldColor(FieldState status){
+    private Color fieldColor(FieldStatus status){
         switch (status){
             case BURNING:
                 return Color.RED;
@@ -167,13 +170,13 @@ public class GamePanel extends JPanel {
     }
 
     private void drawUnit(Graphics g){
-        for(Destroyer d : currentState.getDestroyers()){
+        for(DestroyerSnapshot d : destroyerSnapshots){
             drawDestroyer(g, d);
         }
-        for(EcoWarrior w : currentState.getEcoWarriors()){
+        for(EcowarriorSnapshot w : ecowarriorSnapshots){
             drawWarrior(g, w);
         }
-        for(Bullet b : currentState.getBullets()){
+        for(BulletSnapshot b : bulletSnapshots){
             drawCircle(g, b.getX(), b.getY(), b.getRadius(), Color.WHITE);
         }
     }
@@ -206,7 +209,7 @@ public class GamePanel extends JPanel {
         return (image.getHeight() / 2.0);
     }
 
-    private void drawIgniteBar(Graphics g, Destroyer d){
+    private void drawIgniteBar(Graphics g, DestroyerSnapshot d){
         if(d.getIgniteTicks() == 0){
             return;
         }
@@ -221,6 +224,7 @@ public class GamePanel extends JPanel {
         g.setColor(Color.WHITE);
         g.drawString("Destroyer: " + currentState.getDestroyerDefeated(), HUD_X, HUD_Y_START);
         g.drawString("Fire: " + currentState.getFireExtinguished(), HUD_X, HUD_Y_START + HUD_LINE_HEIGHT);
+        g.drawString("Achievement: " + currentState.getAchievement(), HUD_X, HUD_Y_START + (2 * HUD_LINE_HEIGHT));
     }
 
     private void setupMouse(){
@@ -254,13 +258,13 @@ public class GamePanel extends JPanel {
         return frame;
     }
 
-    private void drawField(Graphics g, Field f){
+    private void drawField(Graphics g, FieldSnapshot f){
         int cellX = (int) (f.getX() - GameState.getCellSize() / 2);
         int cellY = (int) (f.getY() - GameState.getCellSize() / 2);
         int size = (int) (GameState.getCellSize());
-        BufferedImage tile = imageFor(f.getState());
+        BufferedImage tile = imageFor(f.getStatus());
         if(tile == null){
-            g.setColor(fieldColor(f.getState()));
+            g.setColor(fieldColor(f.getStatus()));
             g.fillRect(cellX, cellY, size, size);
         }
         else{
@@ -268,12 +272,12 @@ public class GamePanel extends JPanel {
         }
         g.setColor(GRID_COLOR);
         g.drawRect(cellX, cellY, size, size);
-        if(f.getState() == FieldState.BURNING && !f.getHasTree()){
+        if(f.getStatus() == FieldStatus.BURNING && !f.isHasTree()){
             drawFlames(g, f, cellX, cellY);
         }
     }
 
-    private double burnProgress(Field f){
+    private double burnProgress(FieldSnapshot f){
         return Math.min(1.0, (double) f.getBurnTicks() / GameReducer.getBurnDurationTicks());
     }
 
@@ -286,22 +290,22 @@ public class GamePanel extends JPanel {
     }
 
     private void drawBars(Graphics g){
-        for(Destroyer d : currentState.getDestroyers()){
+        for(DestroyerSnapshot d : destroyerSnapshots){
             drawIgniteBar(g, d);
         }
-        for(EcoWarrior w : currentState.getEcoWarriors()){
+        for(EcowarriorSnapshot w : ecowarriorSnapshots){
             drawExtinguishedBar(g, w);
         }
     }
 
     private void drawTrees(Graphics g){
-        for(Tree t : currentState.getTrees()){
+        for(TreeSnapshot t : treeSnapshots){
             drawTree(g, t);
         }
     }
 
-    private void drawTree(Graphics g, Tree t){
-        Field f = currentState.getFields().get(t.getFieldIndex());
+    private void drawTree(Graphics g, TreeSnapshot t){
+        FieldSnapshot f = fieldSnapshots.get(t.getFieldIndex());
         int variant = t.getVariant();
         if(treeHealthyImages == null || treeBurntImages == null){
             g.fillRect((int) t.getX(), (int) t.getY(), TREE_PLACEHOLDER_WIDTH, TREE_PLACEHOLDER_HEIGHT);
@@ -310,10 +314,10 @@ public class GamePanel extends JPanel {
             BufferedImage image = treeHealthyImages[variant];
             int x = (int) (t.getX() -  image.getWidth()/ 2.0);
             int y = (int) (t.getY() - image.getHeight());
-            if(f.getState() == FieldState.HEALTHY){
+            if(f.getStatus() == FieldStatus.HEALTHY){
                 g.drawImage(treeHealthyImages[variant], x, y, null);
             }
-            else if(f.getState() == FieldState.BURNING){
+            else if(f.getStatus() == FieldStatus.BURNING){
                 g.drawImage(treeHealthyImages[variant], x, y, null);
                 drawWithAlpha(g, treeBurntImages[variant], x, y, (float) burnProgress(f));
                 int[][] offsets = scaledOffsets(TREE_FLAME_OFFSETS, image.getWidth(), image.getHeight());
@@ -334,14 +338,14 @@ public class GamePanel extends JPanel {
         return result;
     }
 
-    private BufferedImage imageFor(FieldState status){
-        if(status == FieldState.BURNT){
+    private BufferedImage imageFor(FieldStatus status){
+        if(status == FieldStatus.BURNT){
             return grassBurntImage;
         }
         return grassHealthyImage;
     }
 
-    private void drawFlames(Graphics g, Field f, int cellX, int cellY){
+    private void drawFlames(Graphics g, FieldSnapshot f, int cellX, int cellY){
         if(fireFrames == null){
             g.setColor(BURNING_FALLBACK_COLOR);
             g.fillRect(cellX, cellY, (int) GameState.getCellSize(), (int) GameState.getCellSize());
@@ -375,39 +379,39 @@ public class GamePanel extends JPanel {
         }
     }
 
-    private int flameCountFor(Field f){
+    private int flameCountFor(FieldSnapshot f){
         return 1 + (int) (burnProgress(f) * TREE_FLAME_OFFSETS.length);
     }
 
-    private BufferedImage warriorImageFor(EcoWarrior warrior){
+    private BufferedImage warriorImageFor(EcowarriorSnapshot warrior){
         if(warrior.getCooldown() > 0){
             return currentFrame(warriorAttackFrames, WARRIOR_ATTACK_FRAME_MS);
         }
-        if(warrior.getTarget() != null){
+        if(warrior.getTargetX() != 0){
             return currentFrame(warriorRunFrames, WARRIOR_RUN_FRAME_MS);
         }
         return currentFrame(warriorIdleFrames, WARRIOR_IDLE_FRAME_MS);
     }
 
-    private BufferedImage destroyerImageFor(Destroyer destroyer){
+    private BufferedImage destroyerImageFor(DestroyerSnapshot destroyer){
         if(destroyer.getIgniteTicks() > 0 && destroyerBurnFrame != null){
             return destroyerBurnFrame[burnPoseIndex(destroyer)];
         }
         return currentFrame(destroyerWalkFrame, DESTROYER_WALK_FRAME_MS);
     }
 
-    private boolean isFacingLeft(EcoWarrior warrior){
-        if(warrior.getTarget() == null){
+    private boolean isFacingLeft(EcowarriorSnapshot warrior){
+        if(warrior.getTargetX() == 0){
             return WARRIOR_FACES_LEFT_BY_DEFAULT;
         }
-        return warrior.getTarget().getX() < warrior.getX();
+        return warrior.getTargetX() < warrior.getX();
     }
 
-    private boolean isFacingLeft(Destroyer destroyer){
+    private boolean isFacingLeft(DestroyerSnapshot destroyer){
         return destroyer.getDesX() < destroyer.getX();
     }
 
-    private void drawWarrior(Graphics g, EcoWarrior warrior){
+    private void drawWarrior(Graphics g, EcowarriorSnapshot warrior){
         BufferedImage image = warriorImageFor(warrior);
         if(image == null){
             drawCircle(g, warrior.getX(), warrior.getY(), warrior.getRadius(), Color.YELLOW);
@@ -416,13 +420,20 @@ public class GamePanel extends JPanel {
         drawSprite(g, image, warrior.getX(), warrior.getY(), isFacingLeft(warrior));
     }
 
-    private void drawDestroyer(Graphics g, Destroyer destroyer){
+    private void drawDestroyer(Graphics g, DestroyerSnapshot destroyer){
         BufferedImage image = destroyerImageFor(destroyer);
         if(image == null){
             drawCircle(g, destroyer.getX(), destroyer.getY(), destroyer.getRadius(), Color.MAGENTA);
             return;
         }
-        drawSprite(g, image, destroyer.getX(), destroyer.getY(), isFacingLeft(destroyer));
+        if(destroyer.getAge() < GameReducer.getSpawnProtectionTicks()){
+            int x = (int) (destroyer.getX() -  image.getWidth() / 2.0);
+            int y = (int) (destroyer.getY() - image.getHeight() / 2.0);
+            drawWithAlpha(g, image, x, y, 0.5f);
+        }
+        else{
+            drawSprite(g, image, destroyer.getX(), destroyer.getY(), isFacingLeft(destroyer));
+        }
     }
 
     private void drawSprite(Graphics g, BufferedImage image, double centerX, double centerY, boolean faceLeft){
@@ -438,16 +449,24 @@ public class GamePanel extends JPanel {
         }
     }
 
-    private int burnPoseIndex(Destroyer destroyer){
+    private int burnPoseIndex(DestroyerSnapshot destroyer){
         return destroyer.getIgniteTicks() * DESTROYER_BURN_FRAME_COUNT / GameReducer.getIgniteDurationTick();
     }
 
-    private void drawExtinguishedBar(Graphics g, EcoWarrior w){
+    private void drawExtinguishedBar(Graphics g, EcowarriorSnapshot w){
         if(w.getExtinguishedTicks() == 0){
             return;
         }
         double progress = Math.min(1.0, (double) w.getExtinguishedTicks() / GameReducer.getExtinguishedDurationTick());
         double topY = w.getY() - spriteHalfHeight(warriorImageFor(w), w.getRadius()) - PROGRESS_BAR_GAP - PROGRESS_BAR_HEIGHT;
         drawProgressBar(g, w.getX(), topY, progress, EXTINGUISHED_BAR_COLOR);
+    }
+
+    private void refreshSnapshot(){
+        this.bulletSnapshots = currentState.snapshotBullet();
+        this.destroyerSnapshots = currentState.snapshotDestroyer();
+        this.ecowarriorSnapshots = currentState.snapshotEcowarrior();
+        this.fieldSnapshots = currentState.snapshotField();
+        this.treeSnapshots = currentState.snapshotTree();
     }
 }

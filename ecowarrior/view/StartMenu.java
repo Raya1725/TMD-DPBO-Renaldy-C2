@@ -1,27 +1,12 @@
 package view;
 
 import java.awt.*;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JViewport;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JOptionPane;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
-import javax.swing.JTextField;
-import javax.swing.SwingConstants;
+import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
-import intent.TachievementIntent;
-import intent.TachievementIntentType;
-import intent.TachievementReducer;
-import intent.TachievementState;
-import model.Tachievement;
+
+import intent.*;
 import java.awt.image.BufferedImage;
 
 public class StartMenu extends JFrame {
@@ -29,7 +14,6 @@ public class StartMenu extends JFrame {
     private static final String TITLE = "EcoWarrior";
     private static final int MENU_WIDTH = 800;
     private static final int MENU_HEIGHT = 600;
-    private static final int TITLE_FONT_SIZE = 36;
     private static final int BUTTON_WIDTH = 160;
     private static final int BUTTON_GAP = 12;
     private static final int RIGHT_PANEL_GAP = 20;
@@ -38,21 +22,28 @@ public class StartMenu extends JFrame {
     private static final int MARGIN_BOTTOM = 30;
     private static final int ROW_HEIGHT = 24;
     private static final int USERNAME_FIELD_HEIGHT = 28;
-    private static final String BUTTON_SHEET_PATH = "assets/Green_Buttons_Pixel.png";
-    private static final int BUTTON_SCALE = 3;
-    private static final int SPRITE_HEIGHT = 16;
-    private static final int PLAY_X = 64;
-    private static final int PLAY_Y = 48;
-    private static final int PLAY_WIDTH = 32;
-    private static final int OPTION_X = 0;
-    private static final int OPTION_Y = 96;
-    private static final int OPTION_WIDTH = 48;
-    private static final int CREDIT_X = 48;
-    private static final int CREDIT_Y = 96;
-    private static final int CREDIT_WIDTH = 32;
-    private static final int QUIT_X = 80;
-    private static final int QUIT_Y = 32;
-    private static final int QUIT_WIDTH = 32;
+    private static final int BUTTON_HEIGHT = 40;
+    private static final int LOGO_HEIGHT = 32;
+    private static final int LOGO_GAP = 4;
+    private static final int PANEL_WIDTH = 504;
+    private static final int PANEL_HEIGHT =291;
+    private static final int PLANK_WIDTH = 220;
+    private static final int PLANK_HEIGHT = 52;
+    private static final String TITLE_PATH = "assets/ui/title.png";
+    private static final String PANEL_PATH = "assets/ui/panel.png";
+    private static final String PLANK_PATH = "assets/ui/plank.png";
+    private static final String PLAY_LOGO_PATH = "assets/ui/logo_play.png";
+    private static final String PLAY_BTN_PATH = "assets/ui/btn_play.png";
+    private static final String PLAY_PRESSED_SHEET_PATH = "assets/ui/play_pressed.png";
+    private static final String OPTION_LOGO_PATH = "assets/ui/logo_option.png";
+    private static final String OPTION_BTN_PATH = "assets/ui/btn_option.png";
+    private static final String OPTION_PRESSED_SHEET_PATH = "assets/ui/option_pressed.png";
+    private static final String CREDIT_LOGO_PATH = "assets/ui/logo_credit.png";
+    private static final String CREDIT_BTN_PATH = "assets/ui/btn_credit.png";
+    private static final String QUIT_LOGO_PATH = "assets/ui/logo_quit.png";
+    private static final String QUIT_BTN_PATH = "assets/ui/btn_quit.png";
+    private static final String QUIT_PRESSED_SHEET_PATH = "assets/ui/quit_pressed.png";
+    private static final int SIGN_SCALE = 2;
 
     private final TachievementState currentState;
     private final TachievementReducer reducer;
@@ -74,11 +65,10 @@ public class StartMenu extends JFrame {
         setupTableAppearance();
 
         this.usernameField = new JTextField();
-        BufferedImage buttonSheet = ImageLoader.load(BUTTON_SHEET_PATH);
-        this.playButton = new SpriteButton(buttonSheet, PLAY_X, PLAY_Y, PLAY_WIDTH, SPRITE_HEIGHT, BUTTON_SCALE, "Play");
-        this.quitButton = new SpriteButton(buttonSheet, QUIT_X, QUIT_Y, QUIT_WIDTH, SPRITE_HEIGHT, BUTTON_SCALE, "Quit");
-        this.optionButton = new SpriteButton(buttonSheet, OPTION_X, OPTION_Y, OPTION_WIDTH, SPRITE_HEIGHT, BUTTON_SCALE, "Option");
-        this.creditButton = new SpriteButton(buttonSheet, CREDIT_X, CREDIT_Y, CREDIT_WIDTH, SPRITE_HEIGHT, BUTTON_SCALE, "Credit");
+        this.playButton = new ImageButton(PLAY_BTN_PATH, BUTTON_HEIGHT, "Play");
+        this.quitButton = new ImageButton(QUIT_BTN_PATH, BUTTON_HEIGHT,"Quit");
+        this.optionButton = new ImageButton(OPTION_BTN_PATH, BUTTON_HEIGHT, "Option");
+        this.creditButton = new ImageButton(CREDIT_BTN_PATH, BUTTON_HEIGHT, "Credit");
 
         styleButton(playButton);
         styleButton(optionButton);
@@ -120,9 +110,15 @@ public class StartMenu extends JFrame {
         setContentPane(background);
         setLayout(new BorderLayout());
 
-        JLabel titleLabel = new JLabel(TITLE);
-        titleLabel.setForeground(Color.WHITE);
-        titleLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, TITLE_FONT_SIZE));
+        BufferedImage image = ImageLoader.load(TITLE_PATH);
+        JLabel titleLabel;
+        if(image != null){
+            titleLabel = new JLabel(new ImageIcon(image));
+        }
+        else{
+            titleLabel = new JLabel(TITLE);
+            titleLabel.setForeground(Color.WHITE);
+        }
         titleLabel.setHorizontalAlignment(SwingConstants.CENTER);
         add(titleLabel, BorderLayout.NORTH);
         JPanel centerPanel = new JPanel(new BorderLayout());
@@ -130,18 +126,23 @@ public class StartMenu extends JFrame {
         centerPanel.setBorder(BorderFactory.createEmptyBorder(
                 MARGIN_TOP, MARGIN_SIDE, MARGIN_BOTTOM, MARGIN_SIDE
         ));
+        ImagePanel panel = new ImagePanel(PANEL_PATH, PANEL_WIDTH, PANEL_HEIGHT);
+        panel.setLayout(new BorderLayout());
+        panel.setBorder(BorderFactory.createEmptyBorder(69, 42, 36, 42));
         JScrollPane scrollPane = new JScrollPane(scoreBoard);
+        panel.add(scrollPane);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
         scrollPane.setColumnHeaderView(scoreBoard.getTableHeader());
         scrollPane.setOpaque(false);
         scrollPane.getViewport().setOpaque(false);
         scrollPane.getColumnHeader().setOpaque(false);
         scrollPane.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
-        scrollPane.setBorder(BorderFactory.createLineBorder(Color.WHITE));
-        centerPanel.add(scrollPane, BorderLayout.CENTER);
-        centerPanel.add(buildRightPanel(), BorderLayout.EAST);
+        centerPanel.add(buildBottomPanel(), BorderLayout.SOUTH);
+        JPanel holder = new JPanel(new GridBagLayout());
+        holder.setOpaque(false);
+        holder.add(panel);
+        centerPanel.add(holder, BorderLayout.CENTER);
         add(centerPanel, BorderLayout.CENTER);
-
-
     }
 
     private void setupAction() {
@@ -158,7 +159,7 @@ public class StartMenu extends JFrame {
 
     private void render() {
         tableModel.setRowCount(0);
-        for (Tachievement t : currentState.getData()) {
+        for (TachievementRow t : currentState.getData()) {
             tableModel.addRow(new Object[]{t.getUsername(), t.getDestroyer(), t.getFire(), t.getAchievement()});
         }
     }
@@ -185,33 +186,57 @@ public class StartMenu extends JFrame {
         showMenu();
     }
 
-    private JPanel buildRightPanel(){
-        JPanel rightPanel = new JPanel();
+    private void styleButton(JButton button){
+        button.setAlignmentX(Component.CENTER_ALIGNMENT);
+    }
+
+    private JPanel createSlot(String logoPath, JButton button){
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setOpaque(false);
+        ImageIcon icon = IconFactory.load(logoPath, LOGO_HEIGHT);
+        if(icon != null){
+            JLabel label = new JLabel(icon);
+            label.setAlignmentX(Component.CENTER_ALIGNMENT);
+            panel.add(label);
+            panel.add(Box.createVerticalStrut(LOGO_GAP));
+        }
+        button.setAlignmentX(Component.CENTER_ALIGNMENT);
+        panel.add(button);
+        panel.setAlignmentY(Component.BOTTOM_ALIGNMENT);
+        return panel;
+    }
+
+    private JPanel buildUsernameBlock(){
+        JPanel block = new JPanel();
+        block.setLayout(new BoxLayout(block, BoxLayout.Y_AXIS));
+        block.setOpaque(false);
         JLabel usernameLabel = new JLabel("Username: ");
+        usernameLabel.setForeground(Color.WHITE);
+        usernameLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        block.add(usernameLabel);
         usernameField.setAlignmentX(Component.CENTER_ALIGNMENT);
         usernameField.setPreferredSize(new Dimension(BUTTON_WIDTH, USERNAME_FIELD_HEIGHT));
         usernameField.setMaximumSize(new Dimension(BUTTON_WIDTH, USERNAME_FIELD_HEIGHT));
-        rightPanel.setOpaque(false);
-        rightPanel.setBorder(BorderFactory.createEmptyBorder(0, RIGHT_PANEL_GAP, 0, 0));
-        rightPanel.setLayout(new BoxLayout(rightPanel, BoxLayout.Y_AXIS));
-        rightPanel.setPreferredSize(new Dimension(BUTTON_WIDTH + RIGHT_PANEL_GAP, MENU_HEIGHT));
-        rightPanel.add(playButton);
-        rightPanel.add(Box.createVerticalStrut(BUTTON_GAP));
-        rightPanel.add(optionButton);
-        rightPanel.add(Box.createVerticalStrut(BUTTON_GAP));
-        rightPanel.add(creditButton);
-        rightPanel.add(Box.createVerticalStrut(BUTTON_GAP));
-        rightPanel.add(quitButton);
-        rightPanel.add(Box.createVerticalGlue());
-        usernameLabel.setForeground(Color.WHITE);
-        usernameLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        rightPanel.add(usernameLabel);
-        rightPanel.add(usernameField);
-        rightPanel.add(Box.createVerticalStrut(MARGIN_BOTTOM));
-        return rightPanel;
+        block.add(usernameField);
+        usernameField.setAlignmentX(Component.CENTER_ALIGNMENT);
+        block.setAlignmentY(Component.BOTTOM_ALIGNMENT);
+        return block;
     }
 
-    private void styleButton(JButton button){
-        button.setAlignmentX(Component.CENTER_ALIGNMENT);
+    private JPanel buildBottomPanel(){
+        JPanel bottom = new JPanel();
+        bottom.setLayout(new BoxLayout(bottom, BoxLayout.X_AXIS));
+        bottom.setOpaque(false);
+        bottom.add(buildUsernameBlock());
+        bottom.add(Box.createHorizontalGlue());
+        bottom.add(createSlot(PLAY_LOGO_PATH, playButton));
+        bottom.add(Box.createHorizontalStrut(BUTTON_GAP));
+        bottom.add(createSlot(OPTION_LOGO_PATH, optionButton));
+        bottom.add(Box.createHorizontalStrut(BUTTON_GAP));
+        bottom.add(createSlot(CREDIT_LOGO_PATH, creditButton));
+        bottom.add(Box.createHorizontalStrut(BUTTON_GAP));
+        bottom.add(createSlot(QUIT_LOGO_PATH, quitButton));
+        return bottom;
     }
 }

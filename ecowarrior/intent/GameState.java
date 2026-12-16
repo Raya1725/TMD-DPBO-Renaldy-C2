@@ -1,10 +1,6 @@
 package intent;
 
-import model.Bullet;
-import model.Destroyer;
-import model.EcoWarrior;
-import model.Field;
-import model.Tree;
+import model.*;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -26,6 +22,7 @@ public class GameState {
     private static final int TREE_JITTER = 25;
     private static final int TREE_RADIUS = 10;
     private static final int TREE_VARIANT_COUNT = 3;
+    private static final int HAS_NO_TARGET = 0;
 
 
     private ArrayList<EcoWarrior> ecoWarriors;
@@ -36,10 +33,12 @@ public class GameState {
     private int fireExtinguished;
     private String username;
     private GameStatus status;
+    private GameOverReason reason;
     private int spawnEco;
     private int spawnDestroyer;
     private Random random;
     private int burntCount;
+    private int achievement;
     private final ArrayList<Tree> trees;
 
     public GameState(){
@@ -48,6 +47,7 @@ public class GameState {
         this.bullets = new ArrayList<>();
         this.fields = new ArrayList<>();
         this.trees = new ArrayList<>();
+        this.achievement = 0;
         for(int baris = 0; baris < ROWS; baris++){
             for(int col = 0; col < COLS; col++){
                 double x = col * CELL_SIZE + CELL_SIZE / 2;
@@ -137,6 +137,12 @@ public class GameState {
     public ArrayList<Tree> getTrees(){
         return this.trees;
     }
+    public int getAchievement(){
+        return this.achievement;
+    }
+    public void setAchievement(int achievement){
+        this.achievement = achievement;
+    }
 
     public void setBullets(ArrayList<Bullet> bullets) {
         this.bullets = bullets;
@@ -160,6 +166,14 @@ public class GameState {
 
     public void setRandom(Random random) {
         this.random = random;
+    }
+
+    public GameOverReason getReason(){
+        return this.reason;
+    }
+
+    public void setReason(GameOverReason reason){
+        this.reason = reason;
     }
 
     public void setSpawnDestroyer(int spawnDestroyer) {
@@ -224,5 +238,51 @@ public class GameState {
 
     public static int getTreeVariantCount(){
         return TREE_VARIANT_COUNT;
+    }
+
+    public ArrayList<DestroyerSnapshot> snapshotDestroyer(){
+        ArrayList<DestroyerSnapshot> data = new ArrayList<>();
+        for(Destroyer d : destroyers){
+            data.add(new DestroyerSnapshot(d.getX(), d.getY(), d.getRadius(), d.getIgniteTicks(), d.getDesX(), d.getAge()));
+        }
+        return data;
+    }
+
+    public ArrayList<FieldSnapshot> snapshotField(){
+        ArrayList<FieldSnapshot> data = new ArrayList<>();
+        for(Field f : fields){
+            data.add(new FieldSnapshot(f.getX(), f.getY(), FieldStatus.valueOf(f.getState().name()), f.getHasTree(), f.getBurnTicks()));
+        }
+        return data;
+    }
+
+    public ArrayList<EcowarriorSnapshot> snapshotEcowarrior(){
+        ArrayList<EcowarriorSnapshot> data = new ArrayList<>();
+        for(EcoWarrior w : ecoWarriors){
+        GameObject target = w.getTarget();
+            if(target != null){
+                data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), true, target.getX()));
+            }
+            else{
+                data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), false, HAS_NO_TARGET));
+            }
+        }
+        return data;
+    }
+
+    public ArrayList<BulletSnapshot> snapshotBullet(){
+        ArrayList<BulletSnapshot> data = new ArrayList<>();
+        for(Bullet b : bullets){
+            data.add(new BulletSnapshot(b.getX(), b.getY(), b.getRadius()));
+        }
+        return data;
+    }
+
+    public ArrayList<TreeSnapshot> snapshotTree(){
+        ArrayList<TreeSnapshot> data = new ArrayList<>();
+        for(Tree T : trees){
+            data.add(new TreeSnapshot(T.getX(), T.getY(), T.getVariant(), T.getFieldIndex()));
+        }
+        return data;
     }
 }

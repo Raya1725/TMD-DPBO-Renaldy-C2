@@ -1,0 +1,37 @@
+package intent;
+
+public final class FieldSnapshot {
+    private final double x;
+    private final double y;
+    private final FieldStatus status;
+    private final boolean hasTree;
+    private final int burnTicks;
+
+    public FieldSnapshot(double x, double y, FieldStatus status, boolean hasTree, int burnTicks){
+        this.x = x;
+        this.y = y;
+        this.status = status;
+        this.hasTree = hasTree;
+        this.burnTicks = burnTicks;
+    }
+
+    public double getX() {
+        return x;
+    }
+
+    public double getY() {
+        return y;
+    }
+
+    public FieldStatus getStatus() {
+        return status;
+    }
+
+    public boolean isHasTree() {
+        return hasTree;
+    }
+
+    public int getBurnTicks() {
+        return burnTicks;
+    }
+}

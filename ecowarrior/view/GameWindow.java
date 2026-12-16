@@ -1,15 +1,11 @@
 package view;
 
-import javax.swing.JFrame;
+import javax.swing.*;
 
-import intent.GameIntentType;
-import intent.GameReducer;
-import intent.GameState;
-import intent.GameIntent;
-import intent.GameStatus;
+import intent.*;
+
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import javax.swing.SwingUtilities;
 
 public class GameWindow extends JFrame {
      private static final int FRAME_DELAY_MS = 16;
@@ -79,7 +75,12 @@ public class GameWindow extends JFrame {
           synchronized (lock){
                int desKalah = state.getDestroyerDefeated();
                int apiPadam = state.getFireExtinguished();
+               GameOverReason reason = state.getReason();
                SwingUtilities.invokeLater(() -> {
+                    if(reason == GameOverReason.FOREST_BURNT){
+                         repaint();
+                         new GameOverDialog(this, state.getUsername(), desKalah, apiPadam, state.getAchievement()).setVisible(true);
+                    }
                     dispose();
                     menu.saveAndShow(state.getUsername(), desKalah, apiPadam);
                });

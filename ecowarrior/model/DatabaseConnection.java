@@ -22,7 +22,7 @@ public class DatabaseConnection {
      */
     public DatabaseConnection(){
         try{
-            connection = DriverManager.getConnection("jdbc:mysql://localhost:3306/dbecowarrior", "app_user", "kunaonatuh1");
+            connection = DriverManager.getConnection("jdbc:mysql://localhost:3306/dbecowarrior", "root", "");
         }catch(SQLException e){
             throw new RuntimeException(e);
         }

@@ -7,6 +7,10 @@ import java.util.ArrayList;
 public class TachievementReducer {
     private static final String ERROR_EMPTY_USERNAME = "Username tidak boleh kosong";
 
+    private TachievementRow fillTachievementRow(Tachievement tachievement){
+        return new TachievementRow(tachievement.getUsername(), tachievement.getDestroyer(), tachievement.getFire(), tachievement.getAchievement());
+    }
+
     public TachievementState reduce(TachievementState currentState, TachievementIntent intent){
         if(intent.getType() == TachievementIntentType.LOAD_TACHIEVEMENT){
             loadData(currentState);
@@ -24,7 +28,12 @@ public class TachievementReducer {
         TabelTachievement table = null;
         try{
             table = new TabelTachievement();
-            currentState.setData(table.getAllData());
+            ArrayList<Tachievement> data = table.getAllData();
+            ArrayList<TachievementRow> dataRow = new ArrayList<>();
+            for(Tachievement t : data){
+                dataRow.add(fillTachievementRow(t));
+            }
+            currentState.setData(dataRow);
             currentState.setError(null);
             currentState.setCanPlay(false);
 
@@ -33,9 +42,10 @@ public class TachievementReducer {
             currentState.setData(new ArrayList<>());
             currentState.setCanPlay(false);
         }
-        finally {if(table != null){
-            table.close();
-        }
+        finally {
+            if(table != null){
+                table.close();
+            }
         }
     }
 

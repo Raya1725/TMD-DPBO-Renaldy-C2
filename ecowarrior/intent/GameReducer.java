@@ -5,10 +5,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GameReducer {
-    private static final int INTERVAL_SPAWN = 60;
+    private static final int INTERVAL_SPAWN = 120;
     private static final int MAX_SPAWN = 4;
-    private static final double ECO_SPEED = 10;
-    private static final double DESTROYER_SPEED = 5;
+    private static final double ECO_SPEED = 4;
+    private static final double DESTROYER_SPEED = 3;
     private static final double BULLET_SPEED = 10;
     private static final double SHOOT_RANGE = 30;
     private static final int COOLDOWN_TICKS = 10;
@@ -22,8 +22,9 @@ public class GameReducer {
     private static final int SPREAD_TICKS = 300;
     private static final int[] NEIGHBOR_ROW = {-1, 1, 0, 0};
     private static final int[] NEIGHBOR_COL = {0, 0, -1, 1};
-    private static final int IGNITE_DURATION_TICK = 90;
-    private static final int EXTINGUISHED_DURATION_TICK = 60;
+    private static final int IGNITE_DURATION_TICK = 120;
+    private static final int EXTINGUISHED_DURATION_TICK = 90;
+    private static final int SPAWN_PROTECTION_TICKS = 120;
 
     public GameState reduce(GameState currentState, GameIntent intent){
         if(currentState.getStatus() == GameStatus.GAME_OVER){
@@ -36,6 +37,7 @@ public class GameReducer {
             tick(currentState);
         }
         else if(intent.getType() == GameIntentType.STOP_GAME){
+            currentState.setReason(GameOverReason.STOPPED);
             currentState.setStatus(GameStatus.GAME_OVER);
         }
         return currentState;
@@ -83,7 +85,9 @@ public class GameReducer {
         if(currentState.getDestroyers().size() < MAX_SPAWN){
             currentState.setSpawnDestroyer(currentState.getSpawnDestroyer() + 1);
             if(currentState.getSpawnDestroyer() == INTERVAL_SPAWN){
-                currentState.getDestroyers().add(new Destroyer(GameState.getPosXDestroyer(), GameState.getPosYDestroyer(), DESTROYER_RADIUS, DESTROYER_SPEED));
+                Destroyer newDestroyer = new Destroyer(GameState.getPosXDestroyer(), GameState.getPosYDestroyer(), DESTROYER_RADIUS, DESTROYER_SPEED);
+                newDestroyer.setFireDropCounter(BURN_COOLDOWN_TICKS);
+                currentState.getDestroyers().add(newDestroyer);
                 currentState.setSpawnDestroyer(0);
             }
         }
@@ -91,6 +95,7 @@ public class GameReducer {
 
     private void moveDestroyers(GameState currentState){
         for(Destroyer destroyer : currentState.getDestroyers()){
+            destroyer.setAge(destroyer.getAge() + 1);
             destroyer.setFireDropCounter(destroyer.getFireDropCounter() + 1);
             if(destroyer.getFireDropCounter() >= BURN_COOLDOWN_TICKS){
                 huntTree(currentState, destroyer);
@@ -177,8 +182,13 @@ public class GameReducer {
 
     private void checkGameOver(GameState currentState){
         if(currentState.getBurntCount() >= currentState.getFields().size()){
+            currentState.setReason(GameOverReason.FOREST_BURNT);
             currentState.setStatus(GameStatus.GAME_OVER);
         }
+    }
+
+    private void countAchievement(GameState currentState){
+        currentState.setAchievement(Tachievement.hitungAchievement(currentState.getDestroyerDefeated(), currentState.getFireExtinguished()));
     }
 
     private void spreadFire(GameState currentState, int index){
@@ -241,10 +251,12 @@ public class GameReducer {
             f.setState(FieldState.HEALTHY);
             f.setBurnTicks(0);
             currentState.setFireExtinguished(currentState.getFireExtinguished() + 1);
+            countAchievement(currentState);
         }
         else{
             target.setAlive(false);
             currentState.setDestroyerDefeated(currentState.getDestroyerDefeated() + 1);
+            countAchievement(currentState);
         }
     }
 
@@ -271,7 +283,7 @@ public class GameReducer {
 
     private GameObject findDestroyerAt(GameState currentState, double x, double y){
         for(Destroyer destroyer : currentState.getDestroyers()){
-            if(destroyer.isAlive() && destroyer.distanceTo(x, y) <= destroyer.getRadius()){
+            if(destroyer.isAlive() && destroyer.distanceTo(x, y) <= destroyer.getRadius() && destroyer.getAge() >= SPAWN_PROTECTION_TICKS){
                 return destroyer;
             }
         }
@@ -351,5 +363,8 @@ public class GameReducer {
 
     public static int getBurnDurationTicks() {
         return BURN_DURATION_TICKS;
+    }
+    public static int getSpawnProtectionTicks(){
+        return SPAWN_PROTECTION_TICKS;
     }
 }
