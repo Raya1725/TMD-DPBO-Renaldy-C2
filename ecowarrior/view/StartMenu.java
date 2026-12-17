@@ -21,6 +21,7 @@ public class StartMenu extends JFrame {
     private static final int MARGIN_TOP = 10;
     private static final int MARGIN_BOTTOM = 30;
     private static final int ROW_HEIGHT = 24;
+    private static final int USERNAME_FIELD_WIDTH = 200;
     private static final int USERNAME_FIELD_HEIGHT = 28;
     private static final int BUTTON_HEIGHT = 40;
     private static final int LOGO_HEIGHT = 32;
@@ -57,17 +58,21 @@ public class StartMenu extends JFrame {
     private final JButton optionButton;
     private final JButton creditButton;
     private final BitMapFont font;
+    private final Font pixelFont;
+    private final Font fontBaru;
 
-    public StartMenu(AudioPlayer audio, BitMapFont font) {
+    public StartMenu(AudioPlayer audio, BitMapFont font, Font pixelFont) {
         this.audio = audio;
         this.currentState = new TachievementState();
         this.reducer = new TachievementReducer();
         this.tableModel = new DefaultTableModel(COLUMN_NAME, 0);
         this.scoreBoard = new JTable(tableModel);
         this.font = font;
+        this.pixelFont = pixelFont;
         setupTableAppearance();
+        fontBaru = pixelFont.deriveFont(8f);
 
-        this.usernameField = new JTextField();
+        this.usernameField = new PixelTextField(pixelFont);
         this.playButton = new ImageButton(PLAY_BTN_PATH, BUTTON_HEIGHT, "Play");
         this.quitButton = new ImageButton(QUIT_BTN_PATH, BUTTON_HEIGHT,"Quit");
         this.optionButton = new ImageButton(OPTION_BTN_PATH, BUTTON_HEIGHT, "Option");
@@ -88,12 +93,13 @@ public class StartMenu extends JFrame {
     private void setupTableAppearance() {
         scoreBoard.setDefaultEditor(Object.class, null);
         scoreBoard.setOpaque(false);
-        scoreBoard.setForeground(Color.WHITE);
+        scoreBoard.setForeground(GameTheme.TEXT_SOFT);
         scoreBoard.setShowGrid(true);
-        scoreBoard.setGridColor(Color.WHITE);
+        scoreBoard.setGridColor(GameTheme.GRID_LINE);
         scoreBoard.setRowHeight(ROW_HEIGHT);
         scoreBoard.setRowSelectionAllowed(false);
         scoreBoard.setFocusable(false);
+        scoreBoard.setFont(pixelFont.deriveFont(8f));
 
         DefaultTableCellRenderer cellRenderer = (DefaultTableCellRenderer) scoreBoard.getDefaultRenderer(Object.class);
         cellRenderer.setOpaque(false);
@@ -151,8 +157,8 @@ public class StartMenu extends JFrame {
     private void setupAction() {
         playButton.addActionListener(e -> onPlay());
         quitButton.addActionListener(e -> System.exit(0));
-        optionButton.addActionListener(e -> new OptionDialog(this, audio).setVisible(true));
-        creditButton.addActionListener(e -> new CreditDialog(this).setVisible(true));
+        optionButton.addActionListener(e -> new OptionDialog(this, audio, pixelFont).setVisible(true));
+        creditButton.addActionListener(e -> new CreditDialog(this, pixelFont).setVisible(true));
     }
 
     private void dispatch(TachievementIntent intent) {
@@ -218,7 +224,7 @@ public class StartMenu extends JFrame {
         usernameLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         block.add(usernameLabel);
         usernameField.setAlignmentX(Component.CENTER_ALIGNMENT);
-        usernameField.setPreferredSize(new Dimension(BUTTON_WIDTH, USERNAME_FIELD_HEIGHT));
+        usernameField.setPreferredSize(new Dimension(USERNAME_FIELD_WIDTH, USERNAME_FIELD_HEIGHT));
         usernameField.setMaximumSize(new Dimension(BUTTON_WIDTH, USERNAME_FIELD_HEIGHT));
         block.add(usernameField);
         usernameField.setAlignmentX(Component.CENTER_ALIGNMENT);

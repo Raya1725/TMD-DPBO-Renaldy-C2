@@ -1,6 +1,6 @@
 package view;
 
-import java.awt.BorderLayout;
+import java.awt.*;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JDialog;
@@ -10,8 +10,10 @@ import javax.swing.JSlider;
 public class OptionDialog extends JDialog{
     private static final int SLIDER_MIN = 0;
     private static final int SLIDER_MAX = 100;
+    private Font pixelFont;
 
-    public OptionDialog(JFrame owner, AudioPlayer audio){
+    public OptionDialog(JFrame owner, AudioPlayer audio, Font pixelFont){
+        this.pixelFont = pixelFont;
         super(owner, "Option", true);
         JSlider slider = new JSlider(SLIDER_MIN, SLIDER_MAX, audio.getVolume());
         JLabel valueLabel = new JLabel("Volume: " + audio.getVolume());

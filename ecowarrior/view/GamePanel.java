@@ -20,8 +20,6 @@ public class GamePanel extends JPanel {
     private static final int HUD_X = 10;
     private static final int HUD_Y_START = 520;
     private static final int HUD_LINE_HEIGHT = 26;
-    private static final int HUD_BOX_WIDTH = 200;
-    private static final int HUD_BOX_HEIGHT = 80;
     private final Consumer<GameIntent> intentSender;
     private static final String DESTROYER_WALK_PATH_PREFIX = "assets/Destroyer/demon_walk_";
     private static final String DESTROYER_BURN_PATH_PREFIX = "assets/Destroyer/demon_burn_";
@@ -80,7 +78,6 @@ public class GamePanel extends JPanel {
     private static final Color IGNITE_BAR_COLOR = Color.ORANGE;
     private static final Color EXTINGUISHED_BAR_COLOR = Color.CYAN;
     private static final int HUD_TEXT_HEIGHT = 14;
-    private static final int HUD_PADDING = 5;
 
     private final GameState currentState;
     private final Object lock;
