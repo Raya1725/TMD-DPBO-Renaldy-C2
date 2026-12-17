@@ -22,7 +22,6 @@ public class BitMapFont {
     private static final int CHAR_HEIGHT = 72;
     private static final int LETTER_SPACING = 8;
     private static final int SPACE_WIDTH = 40;
-
     private static class Glyph{
         private final BufferedImage image;
         private final int baseLineOffset;
@@ -92,25 +91,36 @@ public class BitMapFont {
     }
 
     public void drawText (Graphics2D g, String text, int x, int baseLineY, int height){
-        double scale = (double) height /    CHAR_HEIGHT;
+        double scale = (double) height / CHAR_HEIGHT;
         double currentX = x;
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         for(int i = 0; i < text.length(); i++){
             if(i > 0){
-                currentX += LETTER_SPACING * scale;
+                currentX += (LETTER_SPACING * scale);
             }
             char huruf = text.charAt(i);
             Glyph gly = chars.get(huruf);
             if(gly == null){
-                currentX += SPACE_WIDTH * scale;
+                currentX += (SPACE_WIDTH * scale);
             }
             else{
                int lebar = (int) Math.round(gly.image.getWidth() * scale);
                int tinggi = (int) Math.round(gly.image.getHeight() * scale);
                int atas = (int) Math.round(baseLineY - gly.baseLineOffset * scale);
-               g.drawImage(gly.image, x, atas, lebar, tinggi, null);
-               currentX += SPACE_WIDTH;
+               g.drawImage(gly.image, (int) Math.round(currentX), atas, lebar, tinggi, null);
+               currentX += (gly.image.getWidth() * scale);
             }
         }
+    }
+
+    public BufferedImage renderText(String text, int height){
+        int lebar = getTextWidth(text, height);
+        int tinggi = (int) Math.round(1.8 * height);
+        int baseLine = (int) Math.round(1.4 * height);
+        BufferedImage image = new BufferedImage(lebar, tinggi, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = image.createGraphics();
+        drawText(g, text, 0, baseLine, height);
+        g.dispose();
+        return image;
     }
 }

@@ -15,13 +15,15 @@ public class GameWindow extends JFrame {
      private final Object lock;
      private volatile boolean running;
      private final StartMenu menu;
+     private final BitMapFont font;
 
-     public GameWindow(String username, StartMenu menu){
+     public GameWindow(String username, StartMenu menu, BitMapFont font){
           this.state = new GameState();
           state.setUsername(username);
           this.reducer = new GameReducer();
           this.lock = new Object();
-          this.panel = new GamePanel(state, lock, this::dispatch);
+          this.font = font;
+          this.panel = new GamePanel(state, lock, this::dispatch, this.font);
           this.menu = menu;
           add(panel);
           setTitle("EcoWarrior");
@@ -79,7 +81,7 @@ public class GameWindow extends JFrame {
                SwingUtilities.invokeLater(() -> {
                     if(reason == GameOverReason.FOREST_BURNT){
                          repaint();
-                         new GameOverDialog(this, state.getUsername(), desKalah, apiPadam, state.getAchievement()).setVisible(true);
+                         new GameOverDialog(this, state.getUsername(), desKalah, apiPadam, state.getAchievement(), this.font).setVisible(true);
                     }
                     dispose();
                     menu.saveAndShow(state.getUsername(), desKalah, apiPadam);

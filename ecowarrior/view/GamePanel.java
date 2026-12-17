@@ -19,9 +19,9 @@ public class GamePanel extends JPanel {
     private static final int BULLET_DRAW_RADIUS = 4;
     private static final int HUD_X = 10;
     private static final int HUD_Y_START = 520;
-    private static final int HUD_LINE_HEIGHT = 20;
-    private static final int HUD_BOX_WIDTH = 150;
-    private static final int HUD_BOX_HEIGHT = 69;
+    private static final int HUD_LINE_HEIGHT = 26;
+    private static final int HUD_BOX_WIDTH = 200;
+    private static final int HUD_BOX_HEIGHT = 80;
     private final Consumer<GameIntent> intentSender;
     private static final String DESTROYER_WALK_PATH_PREFIX = "assets/Destroyer/demon_walk_";
     private static final String DESTROYER_BURN_PATH_PREFIX = "assets/Destroyer/demon_burn_";
@@ -79,6 +79,8 @@ public class GamePanel extends JPanel {
     private static final Color PROGRESS_BAR_BORDER_COLOR = Color.BLACK;
     private static final Color IGNITE_BAR_COLOR = Color.ORANGE;
     private static final Color EXTINGUISHED_BAR_COLOR = Color.CYAN;
+    private static final int HUD_TEXT_HEIGHT = 14;
+    private static final int HUD_PADDING = 5;
 
     private final GameState currentState;
     private final Object lock;
@@ -97,11 +99,13 @@ public class GamePanel extends JPanel {
     private List<EcowarriorSnapshot> ecowarriorSnapshots;
     private List<BulletSnapshot> bulletSnapshots;
     private List<TreeSnapshot> treeSnapshots;
+    private final BitMapFont font;
 
-    public GamePanel(GameState currentState, Object lock, Consumer<GameIntent> intentSender){
+    public GamePanel(GameState currentState, Object lock, Consumer<GameIntent> intentSender, BitMapFont font){
         this.currentState = currentState;
         this.lock = lock;
         this.intentSender = intentSender;
+        this.font = font;
         setPreferredSize(new Dimension((int) GameState.getAreaWidth(), (int) GameState.getAreaHeight()));
         this.grassHealthyImage = ImageLoader.load(GRASS_HEALTHY_PATH);
         this.grassBurntImage = ImageLoader.load(GRASS_BURNT_PATH);
@@ -219,12 +223,11 @@ public class GamePanel extends JPanel {
     }
 
     private void drawHud(Graphics g){
-        g.setColor(Color.DARK_GRAY);
-        g.fillRect(HUD_X - 5, HUD_Y_START - 16, HUD_BOX_WIDTH, HUD_BOX_HEIGHT);
-        g.setColor(Color.WHITE);
-        g.drawString("Destroyer: " + currentState.getDestroyerDefeated(), HUD_X, HUD_Y_START);
-        g.drawString("Fire: " + currentState.getFireExtinguished(), HUD_X, HUD_Y_START + HUD_LINE_HEIGHT);
-        g.drawString("Achievement: " + currentState.getAchievement(), HUD_X, HUD_Y_START + (2 * HUD_LINE_HEIGHT));
+        Graphics2D grap = (Graphics2D) g.create();
+        this.font.drawText(grap, "Destroyer " + currentState.getDestroyerDefeated(), HUD_X, HUD_Y_START, HUD_TEXT_HEIGHT);
+        this.font.drawText(grap, "Fire " + currentState.getFireExtinguished(), HUD_X, HUD_Y_START + HUD_LINE_HEIGHT, HUD_TEXT_HEIGHT);
+        this.font.drawText(grap, "Achievement " + currentState.getAchievement(), HUD_X, HUD_Y_START + (2 * HUD_LINE_HEIGHT), HUD_TEXT_HEIGHT);
+        grap.dispose();
     }
 
     private void setupMouse(){

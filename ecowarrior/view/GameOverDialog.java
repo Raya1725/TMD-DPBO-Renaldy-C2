@@ -16,12 +16,14 @@ public class GameOverDialog extends JDialog {
         private static final double[] VALUE_X_RATIOS = {0.707, 0.703, 0.564, 0.775};
         private static final double[] BASELINE_Y_RATIOS = {0.396, 0.490, 0.582, 0.676};
         private static final double VALUE_GAP_RATIO = 0.012;
-        private static final double FONT_SIZE_RATIO = 0.07;
+        private static final double TEXT_HEIGHT_RATIO = 0.05;
         private static final String GAME_OVER_PATH = "assets/ui/GameOver.png";
         private final BufferedImage image;
         private final String[] values;
+        private final BitMapFont font;
 
-        public GameOverPanel(String username, int destroyer, int fire, int achievement){
+        public GameOverPanel(String username, int destroyer, int fire, int achievement, BitMapFont font){
+            this.font = font;
             BufferedImage loaded = ImageLoader.load(GAME_OVER_PATH);
             this.values = new String[] {username, String.valueOf(destroyer), String.valueOf(fire), String.valueOf(achievement)};
             setOpaque(false);
@@ -52,25 +54,23 @@ public class GameOverDialog extends JDialog {
             if(image == null){
                 return;
             }
-            Graphics2D g2 = (Graphics2D) g;
+            Graphics2D g2 = (Graphics2D) g.create();
             g2.drawImage(image, 0, 0, getWidth(), getHeight(), null);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g2.setColor(Color.WHITE);
-            int size = (int) (Math.round(FONT_SIZE_RATIO * getHeight()));
-            g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, size));
+            int tinggi = (int) (TEXT_HEIGHT_RATIO * getHeight());
             for(int i = 0; i < values.length; i++){
                 int x = (int) ((VALUE_X_RATIOS[i] + VALUE_GAP_RATIO) * getWidth());
                 int y = (int) (BASELINE_Y_RATIOS[i] * getHeight());
-                g2.drawString(values[i], x, y);
+                this.font.drawText(g2, values[i], x, y, tinggi);
             }
+            g2.dispose();
         }
     }
 
-    public GameOverDialog(JFrame owner, String username, int destroyer, int fire, int achievement){
+    public GameOverDialog(JFrame owner, String username, int destroyer, int fire, int achievement, BitMapFont font){
         super(owner, true);
         setUndecorated(true);
         setBackground(new Color(0, 0, 0, 0));
-        GameOverPanel gameOverPanel = new GameOverPanel(username, destroyer, fire, achievement);
+        GameOverPanel gameOverPanel = new GameOverPanel(username, destroyer, fire, achievement, font);
         setContentPane(gameOverPanel);
         pack();
         setLocationRelativeTo(owner);

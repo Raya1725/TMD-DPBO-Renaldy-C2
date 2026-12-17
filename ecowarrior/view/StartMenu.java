@@ -43,6 +43,7 @@ public class StartMenu extends JFrame {
     private static final String QUIT_LOGO_PATH = "assets/ui/logo_quit.png";
     private static final String QUIT_BTN_PATH = "assets/ui/btn_quit.png";
     private static final String QUIT_PRESSED_SHEET_PATH = "assets/ui/quit_pressed.png";
+    private static final int USERNAME_LABEL_TEXT_HEIGHT = 16;
     private static final int SIGN_SCALE = 2;
 
     private final TachievementState currentState;
@@ -55,13 +56,15 @@ public class StartMenu extends JFrame {
     private final AudioPlayer audio;
     private final JButton optionButton;
     private final JButton creditButton;
+    private final BitMapFont font;
 
-    public StartMenu(AudioPlayer audio) {
+    public StartMenu(AudioPlayer audio, BitMapFont font) {
         this.audio = audio;
         this.currentState = new TachievementState();
         this.reducer = new TachievementReducer();
         this.tableModel = new DefaultTableModel(COLUMN_NAME, 0);
         this.scoreBoard = new JTable(tableModel);
+        this.font = font;
         setupTableAppearance();
 
         this.usernameField = new JTextField();
@@ -169,7 +172,7 @@ public class StartMenu extends JFrame {
         if (currentState.getCanPlay()) {
             audio.stop();
             setVisible(false);
-            new GameWindow(currentState.getUsername(), this);
+            new GameWindow(currentState.getUsername(), this, this.font);
         } else {
             JOptionPane.showMessageDialog(this, currentState.getError());
         }
@@ -211,8 +214,7 @@ public class StartMenu extends JFrame {
         JPanel block = new JPanel();
         block.setLayout(new BoxLayout(block, BoxLayout.Y_AXIS));
         block.setOpaque(false);
-        JLabel usernameLabel = new JLabel("Username: ");
-        usernameLabel.setForeground(Color.WHITE);
+        JLabel usernameLabel = new JLabel(new ImageIcon(font.renderText("Username", USERNAME_LABEL_TEXT_HEIGHT)));
         usernameLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         block.add(usernameLabel);
         usernameField.setAlignmentX(Component.CENTER_ALIGNMENT);
