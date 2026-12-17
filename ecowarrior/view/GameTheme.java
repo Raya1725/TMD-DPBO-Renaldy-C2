@@ -66,6 +66,7 @@ public final class GameTheme {
     public static final Color GOLD_LIGHT = new Color(0xF2, 0xD6, 0x88);
     public static final Color GOLD_MID = new Color(0xD4, 0xA8, 0x57);
     public static final Color OUTLINE_DARK = new Color(0x2A, 0x1B, 0x0E);
+    public static final Color BG_CHAMPION = new Color(0x4A, 0x3A, 0x14);
 
     // Patina borders & scrollbar palette
     public static final Color PATINA_THUMB_BASE = new Color(0x4F, 0x64, 0x47);
