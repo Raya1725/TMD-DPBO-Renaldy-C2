@@ -10,7 +10,14 @@ public class LeaderboardCellRenderer extends DefaultTableCellRenderer {
     public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column){
         super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
         setOpaque(true);
-        setForeground(GameTheme.GOLD_MID);
-        
+        setForeground(GameTheme.TEXT_SOFT);
+        setHorizontalAlignment(SwingConstants.CENTER);
+        if(row % 2 == 0){
+            setBackground(GameTheme.BG_DARK);
+        }
+        else{
+            setBackground(GameTheme.BG_PANEL);
+        }
+        return this;
     }
 }

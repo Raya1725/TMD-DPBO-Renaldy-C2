@@ -18,7 +18,7 @@ public class PixelTextField extends JTextField {
                     Rectangle2D recta = getComponent().modelToView2D((getDot()));
                     int blockWidth = getComponent().getFontMetrics(getComponent().getFont()).charWidth('0');
                     g.setColor(getComponent().getCaretColor());
-                    g.fillRect((int) Math.round(recta.getX()), (int) Math.round(recta.getY()), (int) Math.round(recta.getWidth()), (int) Math.round(recta.getHeight()));
+                    g.fillRect((int) Math.round(recta.getX()), (int) Math.round(recta.getY()), blockWidth, (int) Math.round(recta.getHeight()));
                 }
             }catch (BadLocationException e){
                 return;

@@ -11,6 +11,7 @@ import java.awt.image.BufferedImage;
 
 public class StartMenu extends JFrame {
     private static final String[] COLUMN_NAME = {"username", "Destroyer", "Fire", "Achievement"};
+    private static final int[] COLUMN_SIZE = {180, 80, 60, 100};
     private static final String TITLE = "EcoWarrior";
     private static final int MENU_WIDTH = 800;
     private static final int MENU_HEIGHT = 600;
@@ -100,17 +101,16 @@ public class StartMenu extends JFrame {
         scoreBoard.setRowSelectionAllowed(false);
         scoreBoard.setFocusable(false);
         scoreBoard.setFont(pixelFont.deriveFont(8f));
+        LeaderboardCellRenderer rendererCell = new LeaderboardCellRenderer();
+        scoreBoard.setDefaultRenderer(Object.class, rendererCell);
+        for(int i = 0; i < COLUMN_SIZE.length; i++){
+            scoreBoard.getColumnModel().getColumn(i).setPreferredWidth(COLUMN_SIZE[i]);
+        }
 
-        DefaultTableCellRenderer cellRenderer = (DefaultTableCellRenderer) scoreBoard.getDefaultRenderer(Object.class);
-        cellRenderer.setOpaque(false);
-        cellRenderer.setHorizontalAlignment(SwingConstants.CENTER);
-
+        LeaderboardHeaderRenderer rendererHeader = new LeaderboardHeaderRenderer();
         JTableHeader header = scoreBoard.getTableHeader();
-        header.setOpaque(false);
+        header.setDefaultRenderer(rendererHeader);
         header.setReorderingAllowed(false);
-        header.setForeground(Color.WHITE);
-        ((DefaultTableCellRenderer) header.getDefaultRenderer()).setOpaque(false);
-        header.setDefaultRenderer(cellRenderer);
     }
 
     private void buildLayout() {
@@ -146,6 +146,7 @@ public class StartMenu extends JFrame {
         scrollPane.getViewport().setOpaque(false);
         scrollPane.getColumnHeader().setOpaque(false);
         scrollPane.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
+        scrollPane.getVerticalScrollBar().setUI(new PixelScrollBarUI());
         centerPanel.add(buildBottomPanel(), BorderLayout.SOUTH);
         JPanel holder = new JPanel(new GridBagLayout());
         holder.setOpaque(false);
@@ -225,7 +226,7 @@ public class StartMenu extends JFrame {
         block.add(usernameLabel);
         usernameField.setAlignmentX(Component.CENTER_ALIGNMENT);
         usernameField.setPreferredSize(new Dimension(USERNAME_FIELD_WIDTH, USERNAME_FIELD_HEIGHT));
-        usernameField.setMaximumSize(new Dimension(BUTTON_WIDTH, USERNAME_FIELD_HEIGHT));
+        usernameField.setMaximumSize(new Dimension(USERNAME_FIELD_WIDTH, USERNAME_FIELD_HEIGHT));
         block.add(usernameField);
         usernameField.setAlignmentX(Component.CENTER_ALIGNMENT);
         block.setAlignmentY(Component.BOTTOM_ALIGNMENT);

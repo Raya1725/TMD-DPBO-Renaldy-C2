@@ -17,8 +17,8 @@ public class CreditDialog extends JDialog{
     private Font pixelFont;
 
     public CreditDialog(JFrame owner, Font pixelFont){
-        this.pixelFont = pixelFont;
         super(owner, "Credit", true);
+        this.pixelFont = pixelFont;
         JTextArea area = new JTextArea(String.join("\n", CREDITS));
         area.setEditable(false);
         area.setLineWrap(true);
