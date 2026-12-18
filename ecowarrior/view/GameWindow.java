@@ -93,12 +93,13 @@ public class GameWindow extends JFrame {
      }
 
      private void checkShopOpen(){
-          boolean perluBuka = state.getStatus() == GameStatus.PAUSED && !shopDialogOpen;
           synchronized (lock){
+          boolean perluBuka = state.getStatus() == GameStatus.PAUSED && !shopDialogOpen;
                if(perluBuka){
                     shopDialogOpen = true;
                }
           }
+          boolean perluBuka = state.getStatus() == GameStatus.PAUSED && !shopDialogOpen;
           if(perluBuka){
                SwingUtilities.invokeLater(() ->{
                     JOptionPane.showMessageDialog(this, "Toko");

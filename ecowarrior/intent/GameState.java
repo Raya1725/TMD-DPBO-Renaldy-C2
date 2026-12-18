@@ -2,11 +2,7 @@ package intent;
 
 import model.*;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Random;
+import java.util.*;
 
 public class GameState {
     private static final double AREA_WIDTH = 800;
@@ -45,6 +41,8 @@ public class GameState {
     private Shop shop;
     private int shopWindowTicks;
     private int nextShopTick;
+    private final EnumMap<ItemType, Integer> prices;
+    private final ArrayList<ItemType> shopOffer;
 
     public GameState(){
         this.ecoWarriors = new ArrayList<>();
@@ -52,6 +50,8 @@ public class GameState {
         this.bullets = new ArrayList<>();
         this.fields = new ArrayList<>();
         this.trees = new ArrayList<>();
+        this.shopOffer = new ArrayList<>();
+        this.prices = new EnumMap<>(ItemType.class);
         this.achievement = 0;
         this.totalEarned = 0;
         this.spent = 0;
@@ -62,6 +62,9 @@ public class GameState {
                 double radius = CELL_SIZE / 2;
                 this.fields.add(new Field(x, y, radius));
             }
+        }
+        for(ItemType t : ItemType.values()){
+            this.prices.put(t, t.getBasePrice());
         }
         this.destroyerDefeated = 0;
         this.fireExtinguished = 0;
@@ -250,6 +253,14 @@ public class GameState {
         return TREE_VARIANT_COUNT;
     }
 
+    public EnumMap<ItemType, Integer> getPrices() {
+        return prices;
+    }
+
+    public ArrayList<ItemType> getShopOffer() {
+        return shopOffer;
+    }
+
     public Shop getShop(){
         return this.shop;
     }
@@ -321,6 +332,14 @@ public class GameState {
             else{
                 data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), false, HAS_NO_TARGET));
             }
+        }
+        return data;
+    }
+
+    public ArrayList<OfferSnapshot> snapshotOffer(){
+        ArrayList<OfferSnapshot> data = new ArrayList<>();
+        for(ItemType t : shopOffer){
+            data.add(new OfferSnapshot(t, prices.get(t), achievement >= prices.get(t)));
         }
         return data;
     }

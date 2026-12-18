@@ -2,6 +2,8 @@ package intent;
 
 import model.*;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 public class GameReducer {
@@ -28,6 +30,9 @@ public class GameReducer {
     private static final int SHOP_WINDOW_TICKS = 3600;
     private static final int SHOP_LIFETIME_TICKS = 900;
     private static final int SHOP_RADIUS = 24;
+    private static final double SEED_CHANCE = 0.7;
+    private static final int OFFER_SIZE = 3;
+    private static final int PRICE_STEP = 10;
 
     public GameState reduce(GameState currentState, GameIntent intent){
         if(currentState.getStatus() == GameStatus.GAME_OVER){
@@ -135,9 +140,12 @@ public class GameReducer {
         if(intent.getType() == GameIntentType.CLOSE_SHOP){
             currentState.setStatus(GameStatus.PLAYING);
         }
-        else{
+        else if(intent.getType() == GameIntentType.STOP_GAME){
             currentState.setReason(GameOverReason.STOPPED);
             currentState.setStatus(GameStatus.GAME_OVER);
+        }
+        else if(intent.getType() == GameIntentType.BUY_ITEM){
+            buyItem(currentState, intent.getItem());
         }
     }
 
@@ -164,6 +172,18 @@ public class GameReducer {
         if(destroyer.distanceTo(tree.getX(), tree.getY()) == 0){
             progressIgnite(currentState, destroyer, tree);
         }
+    }
+
+    private void buyItem(GameState currentState, ItemType item){
+        if(!currentState.getShopOffer().contains(item)){
+            return;
+        }
+        int price = currentState.getPrices().get(item);
+        if(currentState.getAchievement() < price){
+            return;
+        }
+        currentState.setSpent(currentState.getSpent() + price);
+        currentState.getPrices().put(item, price + PRICE_STEP);
     }
 
     private void burnTree(GameState currentState, Destroyer destroyer, Tree tree){
@@ -233,6 +253,28 @@ public class GameReducer {
                 }
             }
         }
+    }
+
+    private ArrayList<ItemType> rollOffer(GameState currentState){
+        ArrayList<ItemType> pool = new ArrayList<>();
+        ArrayList<ItemType> offer = new ArrayList<>();
+        for(ItemType t : ItemType.values()){
+            if(t != ItemType.SEED){
+                pool.add(t);
+            }
+        }
+        Collections.shuffle(pool, currentState.getRandom());
+        int count = OFFER_SIZE;
+        if(currentState.getRandom().nextDouble() < SEED_CHANCE){
+            offer.add(ItemType.SEED);
+            count -= 1;
+        }
+        else{
+            for(int i = 0; i < count; i++){
+                offer.add(pool.get(i));
+            }
+        }
+        return offer;
     }
 
     private boolean isTargetValid(GameObject t){
@@ -307,6 +349,8 @@ public class GameReducer {
     }
 
     private void openShop(GameState currentState, EcoWarrior w){
+        currentState.getShopOffer().clear();
+        currentState.getShopOffer().addAll(rollOffer(currentState));
         currentState.setStatus(GameStatus.PAUSED);
         clearTarget(w);
     }

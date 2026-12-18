@@ -4,14 +4,25 @@ public class GameIntent {
     private GameIntentType type;
     private double x;
     private double y;
+    private ItemType item;
 
     public GameIntent(GameIntentType type){
         this.type = type;
+    }
+    public GameIntent(GameIntentType type, ItemType item){
+        this.type = type;
+        this.item = item;
     }
     public GameIntent(GameIntentType type, double x, double y){
         this.type = type;
         this.x = x;
         this.y = y;
+    }
+    public GameIntent(GameIntentType type, double x, double y, ItemType item){
+        this.type = type;
+        this.x = x;
+        this.y = y;
+        this.item = item;
     }
 
     public double getX() {
@@ -36,5 +47,13 @@ public class GameIntent {
 
     public void setY(double y) {
         this.y = y;
+    }
+
+    public ItemType getItem() {
+        return item;
+    }
+
+    public void setItem(ItemType item) {
+        this.item = item;
     }
 }
