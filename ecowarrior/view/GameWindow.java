@@ -1,14 +1,14 @@
 package view;
 
-import javax.swing.*;
-
 import intent.*;
 
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import javax.swing.*;
 
 public class GameWindow extends JFrame {
      private static final int FRAME_DELAY_MS = 16;
+
      private final GameState state;
      private final GameReducer reducer;
      private final GamePanel panel;
@@ -18,7 +18,7 @@ public class GameWindow extends JFrame {
      private final BitMapFont font;
      private volatile boolean shopDialogOpen;
 
-     public GameWindow(String username, StartMenu menu, BitMapFont font){
+     public GameWindow(String username, StartMenu menu, BitMapFont font) {
           this.state = new GameState();
           state.setUsername(username);
           this.reducer = new GameReducer();
@@ -42,25 +42,25 @@ public class GameWindow extends JFrame {
           startLoop();
      }
 
-     private void dispatch(GameIntent intent){
-          synchronized (lock){
+     private void dispatch(GameIntent intent) {
+          synchronized (lock) {
                reducer.reduce(state, intent);
           }
           panel.repaint();
      }
 
-     private void startLoop(){
+     private void startLoop() {
           this.running = true;
           Thread thread = new Thread(() -> {
-               while(running){
+               while (running) {
                     dispatch(new GameIntent(GameIntentType.TICK));
                     checkShopOpen();
-                    try{
+                    try {
                          Thread.sleep(FRAME_DELAY_MS);
                     } catch (InterruptedException e) {
                          this.running = false;
                     }
-                    if(isGameOver()){
+                    if (isGameOver()) {
                          this.running = false;
                     }
                }
@@ -69,46 +69,72 @@ public class GameWindow extends JFrame {
           thread.start();
      }
 
-     private boolean isGameOver(){
-          synchronized (lock){
+     private boolean isGameOver() {
+          synchronized (lock) {
                return GameStatus.GAME_OVER == state.getStatus();
           }
      }
 
-     private void finishGame(){
-          synchronized (lock){
-               int desKalah = state.getDestroyerDefeated();
-               int apiPadam = state.getFireExtinguished();
-               int achievementTotal = state.getAchievement();
-               GameOverReason reason = state.getReason();
-               SwingUtilities.invokeLater(() -> {
-                    if(reason == GameOverReason.FOREST_BURNT){
-                         repaint();
-                         new GameOverDialog(this, state.getUsername(), desKalah, apiPadam, state.getAchievement(), this.font).setVisible(true);
-                    }
-                    dispose();
-                    menu.saveAndShow(state.getUsername(), desKalah, apiPadam, achievementTotal);
-               });
+     private void finishGame() {
+          int desKalah;
+          int apiPadam;
+          int achievementTotal;
+          GameOverReason reason;
+          String username;
+          boolean devModeUsed;
+          // Ambil snapshot di dalam lock agar data yang dibaca di EDT tetap konsisten.
+          synchronized (lock) {
+               desKalah = state.getDestroyerDefeated();
+               apiPadam = state.getFireExtinguished();
+               achievementTotal = state.getAchievement();
+               reason = state.getReason();
+               username = state.getUsername();
+               devModeUsed = state.isDevModeUsed();
           }
+          SwingUtilities.invokeLater(() -> {
+               panel.closeDevPanel();
+               if (reason == GameOverReason.FOREST_BURNT) {
+                    repaint();
+                    new GameOverDialog(this, username, desKalah, apiPadam, achievementTotal, this.font).setVisible(true);
+               }
+               dispose();
+               // Lewati SAVE_HASIL saat dev mode dipakai; showMenu tetap memuat ulang leaderboard dan BGM.
+               if (devModeUsed) {
+                    menu.showMenu();
+                    return;
+               }
+               menu.saveAndShow(username, desKalah, apiPadam, achievementTotal);
+          });
      }
 
-     private void checkShopOpen(){
-          boolean perluBuka = false;
-          synchronized (lock){
-          perluBuka = state.getStatus() == GameStatus.PAUSED && !shopDialogOpen;
-               if(perluBuka){
+     private void checkShopOpen() {
+          boolean perluBuka;
+          synchronized (lock) {
+               perluBuka = state.getStatus() == GameStatus.PAUSED && !shopDialogOpen;
+               if (perluBuka) {
                     shopDialogOpen = true;
                }
           }
-          if(perluBuka){
-               SwingUtilities.invokeLater(() ->{
-                    new ShopDialog(this, font, () -> {
-                         synchronized(lock){return state.snapshotOffer(); } }, () -> {
-                         synchronized(lock){ return state.getAchievement(); } }, this::dispatch).setVisible(true);
+          if (perluBuka) {
+               SwingUtilities.invokeLater(() -> {
+                    new ShopDialog(
+                            this,
+                            font,
+                            () -> {
+                                 synchronized (lock) {
+                                      return state.snapshotOffer();
+                                 }
+                            },
+                            () -> {
+                                 synchronized (lock) {
+                                      return state.getAchievement();
+                                 }
+                            },
+                            this::dispatch
+                    ).setVisible(true);
                     dispatch(new GameIntent(GameIntentType.CLOSE_SHOP));
                     shopDialogOpen = false;
                });
           }
-
      }
 }

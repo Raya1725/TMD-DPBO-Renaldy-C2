@@ -20,7 +20,6 @@ public class GameState {
     private static final int TREE_VARIANT_COUNT = 3;
     private static final int HAS_NO_TARGET = 0;
 
-
     private ArrayList<EcoWarrior> ecoWarriors;
     private ArrayList<Destroyer> destroyers;
     private ArrayList<Bullet> bullets;
@@ -49,8 +48,10 @@ public class GameState {
     private int seedStock;
     private int shieldStock;
     private int bonusEarned;
+    private boolean devModeUsed = false;
+    private boolean devPaused = false;
 
-    public GameState(){
+    public GameState() {
         this.ecoWarriors = new ArrayList<>();
         this.destroyers = new ArrayList<>();
         this.bullets = new ArrayList<>();
@@ -63,15 +64,15 @@ public class GameState {
         this.spent = 0;
         // Batas awal warrior sama dengan MAX_SPAWN agar Warrior Plus masih bisa dibeli.
         this.ecoCap = GameReducer.getMaxSpawn();
-        for(int baris = 0; baris < ROWS; baris++){
-            for(int col = 0; col < COLS; col++){
+        for (int baris = 0; baris < ROWS; baris++) {
+            for (int col = 0; col < COLS; col++) {
                 double x = col * CELL_SIZE + CELL_SIZE / 2;
                 double y = baris * CELL_SIZE + CELL_SIZE / 2;
                 double radius = CELL_SIZE / 2;
                 this.fields.add(new Field(x, y, radius));
             }
         }
-        for(ItemType t : ItemType.values()){
+        for (ItemType t : ItemType.values()) {
             this.prices.put(t, t.getBasePrice());
         }
         this.destroyerDefeated = 0;
@@ -88,17 +89,17 @@ public class GameState {
         generateTree();
     }
 
-    public void generateTree(){
+    public void generateTree() {
         trees.clear();
-        for(Field f : fields){
+        for (Field f : fields) {
             f.setHasTree(false);
         }
         List<Integer> indices = new ArrayList<>();
-        for(int i = 0; i < fields.size(); i++){
+        for (int i = 0; i < fields.size(); i++) {
             indices.add(i);
         }
         Collections.shuffle(indices, random);
-        for(int i = 0; i < TREE_COUNT; i++){
+        for (int i = 0; i < TREE_COUNT; i++) {
             int index = indices.get(i);
             Field f = fields.get(index);
             double dX = random.nextInt(2 * TREE_JITTER + 1) - TREE_JITTER;
@@ -106,7 +107,7 @@ public class GameState {
             trees.add(new Tree(f.getX() + dX, f.getY() + dY, TREE_RADIUS, index, random.nextInt(TREE_VARIANT_COUNT)));
             f.setHasTree(true);
         }
-        trees.sort((Comparator.comparingDouble(Tree::getY)));
+        trees.sort(Comparator.comparingDouble(Tree::getY));
     }
 
     public ArrayList<Bullet> getBullets() {
@@ -136,6 +137,7 @@ public class GameState {
     public int getSpawnDestroyer() {
         return spawnDestroyer;
     }
+
     public int getSpawnEco() {
         return spawnEco;
     }
@@ -155,30 +157,36 @@ public class GameState {
     public int getBurntCount() {
         return burntCount;
     }
-    public ArrayList<Tree> getTrees(){
+
+    public ArrayList<Tree> getTrees() {
         return this.trees;
     }
-    public int getAchievement(){
+
+    public int getAchievement() {
         return this.achievement;
     }
-    public void setAchievement(int achievement){
+
+    public void setAchievement(int achievement) {
         this.achievement = achievement;
     }
+
     /**
      * Mengambil bonus achievement di luar rumus kill dan api padam.
+     *
      * @return total bonus
      * Kompleksitas: waktu O(1), memori O(1).
      */
-    public int getBonusEarned(){
+    public int getBonusEarned() {
         return this.bonusEarned;
     }
 
     /**
      * Mengubah bonus achievement di luar rumus kill dan api padam.
+     *
      * @param bonusEarned total bonus
      * Kompleksitas: waktu O(1), memori O(1).
      */
-    public void setBonusEarned(int bonusEarned){
+    public void setBonusEarned(int bonusEarned) {
         this.bonusEarned = bonusEarned;
     }
 
@@ -206,11 +214,11 @@ public class GameState {
         this.random = random;
     }
 
-    public GameOverReason getReason(){
+    public GameOverReason getReason() {
         return this.reason;
     }
 
-    public void setReason(GameOverReason reason){
+    public void setReason(GameOverReason reason) {
         this.reason = reason;
     }
 
@@ -274,11 +282,13 @@ public class GameState {
         return COLS;
     }
 
-    public static int getTreeVariantCount(){
+    public static int getTreeVariantCount() {
         return TREE_VARIANT_COUNT;
     }
+
     /**
      * Mengambil jumlah bibit yang dimiliki pemain.
+     *
      * @return stok bibit
      * Kompleksitas: waktu O(1), memori O(1).
      */
@@ -288,14 +298,13 @@ public class GameState {
 
     /**
      * Mengubah jumlah bibit yang dimiliki pemain.
+     *
      * @param seedStock stok bibit baru
      * Kompleksitas: waktu O(1), memori O(1).
      */
     public void setSeedStock(int seedStock) {
         this.seedStock = seedStock;
     }
-
-
 
     public int getEcoCap() {
         return ecoCap;
@@ -329,7 +338,7 @@ public class GameState {
         return shopOffer;
     }
 
-    public Shop getShop(){
+    public Shop getShop() {
         return this.shop;
     }
 
@@ -341,7 +350,7 @@ public class GameState {
         this.shopWindowTicks = shopWindowTicks;
     }
 
-    public int getNextShopTick(){
+    public int getNextShopTick() {
         return this.nextShopTick;
     }
 
@@ -352,20 +361,26 @@ public class GameState {
     public int getTotalEarned() {
         return this.totalEarned;
     }
-    public int getSpent(){
+
+    public int getSpent() {
         return this.spent;
     }
-    public void setTotalEarned(int totalEarned){
+
+    public void setTotalEarned(int totalEarned) {
         this.totalEarned = totalEarned;
     }
-    public void setSpent(int spent){
+
+    public void setSpent(int spent) {
         this.spent = spent;
     }
-    public void setShop(Shop shop){
+
+    public void setShop(Shop shop) {
         this.shop = shop;
     }
+
     /**
      * Mengambil jumlah pelindung yang dimiliki pemain.
+     *
      * @return stok pelindung
      * Kompleksitas: waktu O(1), memori O(1).
      */
@@ -375,6 +390,7 @@ public class GameState {
 
     /**
      * Mengubah jumlah pelindung yang dimiliki pemain.
+     *
      * @param shieldStock stok pelindung baru
      * Kompleksitas: waktu O(1), memori O(1).
      */
@@ -382,82 +398,147 @@ public class GameState {
         this.shieldStock = shieldStock;
     }
 
-    public ArrayList<DestroyerSnapshot> snapshotDestroyer(){
+    public ArrayList<DestroyerSnapshot> snapshotDestroyer() {
         ArrayList<DestroyerSnapshot> data = new ArrayList<>();
-        for(Destroyer d : destroyers){
-            data.add(new DestroyerSnapshot(d.getX(), d.getY(), d.getRadius(), d.getIgniteTicks(), d.getDesX(), d.getAge(), d.getFrozenTicks() > 0, d.getTier() == Destroyer.TIER_TWO, d.isHidden(), d.getTier() == Destroyer.TIER_TWO ? d.getHp() / (double) Destroyer.TIER_TWO_MAX_HP : 1.0, d.getAttackCooldown() > 0));
+        for (Destroyer d : destroyers) {
+            data.add(new DestroyerSnapshot(
+                    d.getX(),
+                    d.getY(),
+                    d.getRadius(),
+                    d.getIgniteTicks(),
+                    d.getDesX(),
+                    d.getAge(),
+                    d.getFrozenTicks() > 0,
+                    d.getTier() == Destroyer.TIER_TWO,
+                    d.isHidden(),
+                    d.getTier() == Destroyer.TIER_TWO ? d.getHp() / (double) Destroyer.TIER_TWO_MAX_HP : 1.0,
+                    d.getAttackCooldown() > 0
+            ));
         }
         return data;
     }
 
-    public ArrayList<FieldSnapshot> snapshotField(){
+    public ArrayList<FieldSnapshot> snapshotField() {
         ArrayList<FieldSnapshot> data = new ArrayList<>();
-        for(Field f : fields){
-            data.add(new FieldSnapshot(f.getX(), f.getY(), FieldStatus.valueOf(f.getState().name()), f.getHasTree(), f.getBurnTicks(), f.getShieldTicks() > 0));
+        for (Field f : fields) {
+            data.add(new FieldSnapshot(
+                    f.getX(),
+                    f.getY(),
+                    FieldStatus.valueOf(f.getState().name()),
+                    f.getHasTree(),
+                    f.getBurnTicks(),
+                    f.getShieldTicks() > 0
+            ));
         }
         return data;
     }
 
-    public ShopSnapshot snapshotShop(){
-        if(this.shop == null){
+    public ShopSnapshot snapshotShop() {
+        if (this.shop == null) {
             return null;
         }
-        else{
-            return new ShopSnapshot(this.shop.getX(), this.shop.getY(), this.shop.getRadius(), this.shop.getAge());
-        }
+        return new ShopSnapshot(this.shop.getX(), this.shop.getY(), this.shop.getRadius(), this.shop.getAge());
     }
 
-    private int actionDuration(EcoWarrior w){
-        if(w.isPlanting()){
+    private int actionDuration(EcoWarrior w) {
+        if (w.isPlanting()) {
             return GameReducer.getPlantDurationTicks();
         }
-        if(w.isShielding()){
+        if (w.isShielding()) {
             return GameReducer.getShieldWorkTicks();
         }
-        if(hoseBuffTicks > 0){
+        if (hoseBuffTicks > 0) {
             return GameReducer.getHoseExtinguishedTicks();
         }
         return GameReducer.getExtinguishedDurationTick();
     }
 
-    public ArrayList<EcowarriorSnapshot> snapshotEcowarrior(){
+    public ArrayList<EcowarriorSnapshot> snapshotEcowarrior() {
         ArrayList<EcowarriorSnapshot> data = new ArrayList<>();
-        for(EcoWarrior w : ecoWarriors){
-        GameObject target = w.getTarget();
+        for (EcoWarrior w : ecoWarriors) {
+            GameObject target = w.getTarget();
             double hpRatio = w.getHp() / (double) EcoWarrior.MAX_HP;
             boolean hurt = w.getHitFlashTicks() > 0;
             boolean hidden = w.isResting();
-            if(target != null){
-                data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), true, target.getX(), actionDuration(w), hpRatio, hurt, hidden));
-            }
-            else{
-                data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), false, HAS_NO_TARGET, actionDuration(w), hpRatio, hurt, hidden));
+            if (target != null) {
+                data.add(new EcowarriorSnapshot(
+                        w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(),
+                        true, target.getX(), actionDuration(w), hpRatio, hurt, hidden
+                ));
+            } else {
+                data.add(new EcowarriorSnapshot(
+                        w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(),
+                        false, HAS_NO_TARGET, actionDuration(w), hpRatio, hurt, hidden
+                ));
             }
         }
         return data;
     }
 
-    public ArrayList<OfferSnapshot> snapshotOffer(){
+    public ArrayList<OfferSnapshot> snapshotOffer() {
         ArrayList<OfferSnapshot> data = new ArrayList<>();
-        for(ItemType t : shopOffer){
-            data.add(new OfferSnapshot(t, prices.get(t), achievement >= prices.get(t) && !(t == ItemType.EXTRA_WARRIOR && ecoCap >= GameReducer.getMaxEcoCap())));
+        for (ItemType t : shopOffer) {
+            data.add(new OfferSnapshot(
+                    t,
+                    prices.get(t),
+                    achievement >= prices.get(t) && !(t == ItemType.EXTRA_WARRIOR && ecoCap >= GameReducer.getMaxEcoCap())
+            ));
         }
         return data;
     }
 
-    public ArrayList<BulletSnapshot> snapshotBullet(){
+    public ArrayList<BulletSnapshot> snapshotBullet() {
         ArrayList<BulletSnapshot> data = new ArrayList<>();
-        for(Bullet b : bullets){
+        for (Bullet b : bullets) {
             data.add(new BulletSnapshot(b.getX(), b.getY(), b.getRadius()));
         }
         return data;
     }
 
-    public ArrayList<TreeSnapshot> snapshotTree(){
+    public ArrayList<TreeSnapshot> snapshotTree() {
         ArrayList<TreeSnapshot> data = new ArrayList<>();
-        for(Tree T : trees){
-            data.add(new TreeSnapshot(T.getX(), T.getY(), T.getVariant(), T.getFieldIndex(), T.isSapling()));
+        for (Tree t : trees) {
+            data.add(new TreeSnapshot(t.getX(), t.getY(), t.getVariant(), t.getFieldIndex(), t.isSapling()));
         }
         return data;
+    }
+
+    /**
+     * Checks whether developer mode was activated during this session.
+     *
+     * @return {@code true} if dev mode was used, {@code false} otherwise
+     * Time Complexity: O(1). Space Complexity: O(1).
+     */
+    public boolean isDevModeUsed() {
+        return devModeUsed;
+    }
+
+    /**
+     * Marks this game session as having used developer mode so leaderboard saving is skipped.
+     *
+     * Time Complexity: O(1). Space Complexity: O(1).
+     */
+    public void markDevModeUsed() {
+        this.devModeUsed = true;
+    }
+
+    /**
+     * Checks whether simulation ticks are paused by developer mode.
+     *
+     * @return {@code true} if paused via dev panel, {@code false} otherwise
+     * Time Complexity: O(1). Space Complexity: O(1).
+     */
+    public boolean isDevPaused() {
+        return devPaused;
+    }
+
+    /**
+     * Sets the developer pause state without modifying {@link GameStatus}.
+     *
+     * @param devPaused {@code true} to pause ticks, {@code false} to resume
+     * Time Complexity: O(1). Space Complexity: O(1).
+     */
+    public void setDevPaused(boolean devPaused) {
+        this.devPaused = devPaused;
     }
 }
