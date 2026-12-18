@@ -81,6 +81,14 @@ public class GamePanel extends JPanel {
     private static final Color EXTINGUISHED_BAR_COLOR = Color.CYAN;
     private static final Color SHOP_BAR_COLOR = Color.yellow;
     private static final int HUD_TEXT_HEIGHT = 14;
+    private static final String WARRIOR_DAMAGE_PATH_PREFIX = "assets/EcoWarrior/warrior_damage_";
+    private static final int WARRIOR_DAMAGE_FRAME_COUNT = 3;
+    private static final int WARRIOR_DAMAGE_FRAME_MS = 80;
+    private static final String DESTROYER_TWO_ATTACK_PATH_PREFIX = "assets/Destroyer/demon2_attack_";
+    private static final int DESTROYER_ATTACK_FRAME_COUNT = 4;
+    private static final int DESTROYER_ATTACK_FRAME_MS = 80;
+    private static final Color DESTROYER_HP_BAR_COLOR = Color.RED;
+    private static final Color WARRIOR_HP_BAR_COLOR = Color.GREEN;
 
     private final GameState currentState;
     private final Object lock;
@@ -90,6 +98,8 @@ public class GamePanel extends JPanel {
     private final BufferedImage[] warriorIdleFrames;
     private final BufferedImage[] warriorRunFrames;
     private final BufferedImage[] warriorAttackFrames;
+    private final BufferedImage[] warriorDamageFrames;
+    private final BufferedImage[] destroyerTwoAttackFrames;
     private final BufferedImage[] treeHealthyImages;
     private final BufferedImage[] treeBurntImages;
     private final BufferedImage[] destroyerWalkFrame;
@@ -132,6 +142,8 @@ public class GamePanel extends JPanel {
         this.destroyerBurnFrame = loadFrame(DESTROYER_BURN_PATH_PREFIX, DESTROYER_BURN_FRAME_COUNT, DESTROYER_FRAME_START_INDEX);
         this.destroyerTwoWalkFrame = loadFrame(DESTROYER_TWO_WALK_PATH_PREFIX, DESTROYER_WALK_FRAME_COUNT, DESTROYER_FRAME_START_INDEX);
         this.destroyerTwoBurnFrame = loadFrame(DESTROYER_TWO_BURN_PATH_PREFIX, DESTROYER_BURN_FRAME_COUNT, DESTROYER_FRAME_START_INDEX);
+        this.warriorDamageFrames = loadFrame(WARRIOR_DAMAGE_PATH_PREFIX, WARRIOR_DAMAGE_FRAME_COUNT, WARRIOR_FRAME_START_INDEX);
+        this.destroyerTwoAttackFrames = loadFrame(DESTROYER_TWO_ATTACK_PATH_PREFIX, DESTROYER_ATTACK_FRAME_COUNT, DESTROYER_FRAME_START_INDEX);
         setupMouse();
         setupKeyboard();
     }
@@ -343,9 +355,11 @@ public class GamePanel extends JPanel {
     private void drawBars(Graphics g){
         for(DestroyerSnapshot d : destroyerSnapshots){
             drawIgniteBar(g, d);
+            drawDestroyerHpBar(g, d);
         }
         for(EcowarriorSnapshot w : ecowarriorSnapshots){
             drawExtinguishedBar(g, w);
+            drawWarriorHpBar(g, w);
         }
     }
 
@@ -449,6 +463,9 @@ public class GamePanel extends JPanel {
     }
 
     private BufferedImage warriorImageFor(EcowarriorSnapshot warrior){
+        if(warrior.isHurt()){
+            return currentFrame(warriorDamageFrames, WARRIOR_DAMAGE_FRAME_MS);
+        }
         if(warrior.getCooldown() > 0){
             return currentFrame(warriorAttackFrames, WARRIOR_ATTACK_FRAME_MS);
         }
@@ -461,6 +478,9 @@ public class GamePanel extends JPanel {
     private BufferedImage destroyerImageFor(DestroyerSnapshot destroyer){
         if(destroyer.isFrozen() && destroyerFrozenImage != null){
             return destroyerFrozenImage;
+        }
+        if(destroyer.isAttacking() && destroyerTwoAttackFrames != null){
+            return currentFrame(destroyerTwoAttackFrames, DESTROYER_ATTACK_FRAME_MS);
         }
         // Tipe 2 hanya menukar set frame; logika pose dan animasi dipakai bersama tipe 1.
         BufferedImage[] burnFrames = destroyer.isTierTwo() ? destroyerTwoBurnFrame : destroyerBurnFrame;
@@ -483,6 +503,9 @@ public class GamePanel extends JPanel {
     }
 
     private void drawWarrior(Graphics g, EcowarriorSnapshot warrior){
+        if(warrior.isHidden()){
+            return;
+        }
         BufferedImage image = warriorImageFor(warrior);
         if(image == null){
             drawCircle(g, warrior.getX(), warrior.getY(), warrior.getRadius(), Color.YELLOW);
@@ -543,5 +566,20 @@ public class GamePanel extends JPanel {
         this.fieldSnapshots = currentState.snapshotField();
         this.treeSnapshots = currentState.snapshotTree();
         this.shopSnapshot = currentState.snapshotShop();
+    }
+    private void drawDestroyerHpBar(Graphics g, DestroyerSnapshot d){
+        if(d.isHidden() || d.getHpRatio() >= 1.0){
+            return;
+        }
+        double topY = d.getY() + spriteHalfHeight(destroyerImageFor(d), d.getRadius()) + PROGRESS_BAR_GAP;
+        drawProgressBar(g, d.getX(), topY, d.getHpRatio(), DESTROYER_HP_BAR_COLOR);
+    }
+
+    private void drawWarriorHpBar(Graphics g, EcowarriorSnapshot w){
+        if(w.isHidden() || w.getHpRatio() >= 1.0){
+            return;
+        }
+        double topY = w.getY() + spriteHalfHeight(warriorImageFor(w), w.getRadius()) + PROGRESS_BAR_GAP;
+        drawProgressBar(g, w.getX(), topY, w.getHpRatio(), WARRIOR_HP_BAR_COLOR);
     }
 }

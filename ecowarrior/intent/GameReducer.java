@@ -49,6 +49,13 @@ public class GameReducer {
     private static final int TIER_TWO_START_SCORE = 600;
     private static final int TIER_TWO_STEP_SCORE = 100;
     private static final int CONVERT_HIDE_TICKS = 3 * TICKS_PER_SECOND;
+    private static final int WARRIOR_REST_TICKS = 10 * TICKS_PER_SECOND;
+    private static final int TIER_TWO_BURNS_BEFORE_ATTACK = 3;
+    private static final double TIER_TWO_ATTACK_RANGE = 30;
+    private static final int TIER_TWO_ATTACK_INTERVAL_TICKS = 30;
+    private static final int TIER_TWO_MAX_ATTACK_TICKS = 10 * TICKS_PER_SECOND;
+    private static final int TIER_TWO_KILL_BONUS = 3;
+    private static final int HIT_FLASH_TICKS = 20;
 
     public GameState reduce(GameState currentState, GameIntent intent){
         if(currentState.getStatus() == GameStatus.GAME_OVER){
@@ -151,10 +158,10 @@ public class GameReducer {
             }
             destroyer.setAge(destroyer.getAge() + 1);
             destroyer.setFireDropCounter(destroyer.getFireDropCounter() + 1);
-            if(destroyer.getFireDropCounter() >= BURN_COOLDOWN_TICKS){
-                huntTree(currentState, destroyer);
+            if(destroyer.getAttackTarget() != null){
+                chaseWarrior(currentState, destroyer);
             }
-            else{
+            else if(destroyer.getFireDropCounter() >= BURN_COOLDOWN_TICKS){
                 wander(currentState, destroyer);
             }
         }
@@ -259,6 +266,7 @@ public class GameReducer {
         destroyer.setFireDropCounter(0);
         destroyer.setIgniteTicks(0);
         destroyer.setTargetTree(null);
+        countBurn(currentState, destroyer);
     }
 
     private void wander(GameState currentState, Destroyer D){
@@ -300,7 +308,7 @@ public class GameReducer {
     }
 
     private void countAchievement(GameState currentState){
-        currentState.setTotalEarned(Tachievement.hitungAchievement(currentState.getDestroyerDefeated(), currentState.getFireExtinguished()));
+        currentState.setTotalEarned(Tachievement.hitungAchievement(currentState.getDestroyerDefeated(), currentState.getFireExtinguished()) + currentState.getBonusEarned());
         currentState.setAchievement(currentState.getTotalEarned() - currentState.getSpent());
     }
 
@@ -363,6 +371,13 @@ public class GameReducer {
     }
 
     private void updateWarrior(EcoWarrior w, GameState currentState){
+        if(w.getHitFlashTicks() > 0){
+            w.setHitFlashTicks(w.getHitFlashTicks() - 1);
+        }
+        if(w.isRetreating()){
+            advanceRetreat(currentState, w);
+            return;
+        }
         if(w.getCooldown() > 0){
             w.setCooldown(w.getCooldown() - 1);
         }
@@ -406,6 +421,14 @@ public class GameReducer {
             countAchievement(currentState);
         }
         else{
+            if(isTierTwo(target)){
+                Destroyer tierTwo = (Destroyer) target;
+                tierTwo.setHp(tierTwo.getHp() - 1);
+                if(tierTwo.getHp() > 0){
+                    return;
+                }
+                currentState.setBonusEarned(currentState.getBonusEarned() + TIER_TWO_KILL_BONUS);
+            }
             target.setAlive(false);
             currentState.setDestroyerDefeated(currentState.getDestroyerDefeated() + 1);
             countAchievement(currentState);
@@ -498,7 +521,7 @@ public class GameReducer {
         double nearestDistance = Double.MAX_VALUE;
         for(EcoWarrior w : currentState.getEcoWarriors()){
             double distance = w.distanceTo(candidate.getX(), candidate.getY());
-            if(w.getTarget() == null && distance < nearestDistance){
+            if(w.getTarget() == null && !w.isRetreating() && distance < nearestDistance){
                 nearest = w;
                 nearestDistance = distance;
             }
@@ -718,6 +741,8 @@ public class GameReducer {
     // dan tujuan jalan diset ke posisi sekarang agar ia memilih tujuan acak yang baru.
     private void finishConversion(Destroyer destroyer){
         destroyer.setTier(Destroyer.TIER_TWO);
+        destroyer.setHp(Destroyer.TIER_TWO_MAX_HP);
+        destroyer.setBurnCount(0);
         destroyer.setConverting(false);
         destroyer.setHiddenTicks(0);
         destroyer.setAge(0);
@@ -846,5 +871,108 @@ public class GameReducer {
      */
     public static int getShieldWorkTicks() {
         return SHIELD_WORK_TICKS;
+    }
+
+    private boolean isTierTwo(GameObject target){
+        return target instanceof Destroyer && ((Destroyer) target).getTier() == Destroyer.TIER_TWO;
+    }
+
+    // Hanya tipe 2 yang menghitung pohon, karena hanya ia yang boleh menyerang warrior.
+    // Kompleksitas: waktu O(W), W = jumlah warrior.
+    private void countBurn(GameState currentState, Destroyer destroyer){
+        if(destroyer.getTier() != Destroyer.TIER_TWO){
+            return;
+        }
+        destroyer.setBurnCount(destroyer.getBurnCount() + 1);
+        if(destroyer.getBurnCount() >= TIER_TWO_BURNS_BEFORE_ATTACK){
+            startAttack(currentState, destroyer);
+        }
+    }
+
+    // Jika tidak ada warrior yang bisa diserang, hitungan dibiarkan agar dicoba lagi pada pohon berikutnya.
+    // Kompleksitas: waktu O(W), memori O(1).
+    private void startAttack(GameState currentState, Destroyer destroyer){
+        EcoWarrior victim = nearestAttackableWarrior(currentState, destroyer);
+        if(victim == null){
+            return;
+        }
+        destroyer.setAttackTarget(victim);
+        destroyer.setAttackTicks(0);
+        destroyer.setAttackCooldown(0);
+    }
+
+    // Warrior yang sedang mundur kebal, jadi dilewati.
+    // Kompleksitas: waktu O(W), memori O(1).
+    private EcoWarrior nearestAttackableWarrior(GameState currentState, Destroyer destroyer){
+        EcoWarrior nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        for(EcoWarrior w : currentState.getEcoWarriors()){
+            double distance = destroyer.distanceTo(w.getX(), w.getY());
+            if(!w.isRetreating() && distance < nearestDistance){
+                nearest = w;
+                nearestDistance = distance;
+            }
+        }
+        return nearest;
+    }
+
+    // Tujuan jalan diarahkan ke warrior tiap tick agar sprite menghadap warrior.
+    // Kompleksitas: waktu O(1), memori O(1).
+    private void chaseWarrior(GameState currentState, Destroyer destroyer){
+        EcoWarrior victim = destroyer.getAttackTarget();
+        destroyer.setAttackTicks(destroyer.getAttackTicks() + 1);
+        if(destroyer.getAttackCooldown() > 0){
+            destroyer.setAttackCooldown(destroyer.getAttackCooldown() - 1);
+        }
+        if(victim.isRetreating() || destroyer.getAttackTicks() >= TIER_TWO_MAX_ATTACK_TICKS){
+            endAttack(destroyer);
+            return;
+        }
+        destroyer.setDesX(victim.getX());
+        destroyer.setDesY(victim.getY());
+        if(destroyer.distanceTo(victim.getX(), victim.getY()) > TIER_TWO_ATTACK_RANGE){
+            destroyer.moveToward(victim.getX(), victim.getY(), destroyer.getSpeed());
+        }
+        else if(destroyer.getAttackCooldown() == 0){
+            damageWarrior(victim, destroyer);
+            destroyer.setAttackCooldown(TIER_TWO_ATTACK_INTERVAL_TICKS);
+        }
+    }
+
+    // Hitungan pohon di-reset agar siklus 3 pohon dimulai lagi setelah serangan berakhir.
+    private void endAttack(Destroyer destroyer){
+        destroyer.setAttackTarget(null);
+        destroyer.setAttackTicks(0);
+        destroyer.setAttackCooldown(0);
+        destroyer.setBurnCount(0);
+    }
+
+    // Warrior yang sedang menjalankan klik pemain tidak dialihkan; hanya yang menganggur membalas.
+    // Kompleksitas: waktu O(1), memori O(1).
+    private void damageWarrior(EcoWarrior warrior, Destroyer attacker){
+        warrior.setHp(warrior.getHp() - 1);
+        warrior.setHitFlashTicks(HIT_FLASH_TICKS);
+        if(warrior.isRetreating()){
+            clearTarget(warrior);
+            warrior.setRestTicks(0);
+        }
+        else if(warrior.getTarget() == null){
+            warrior.setTarget(attacker);
+        }
+    }
+
+    // Istirahat baru dihitung setelah tiba di bunker. Kompleksitas: waktu O(1), memori O(1).
+    private void advanceRetreat(GameState currentState, EcoWarrior warrior){
+        double bunkerX = GameState.getPosXEco();
+        double bunkerY = GameState.getPosYEco();
+        if(warrior.getRestTicks() == 0 && warrior.distanceTo(bunkerX, bunkerY) > 0){
+            warrior.moveToward(bunkerX, bunkerY, warriorSpeed(currentState, warrior));
+            return;
+        }
+        warrior.setRestTicks(warrior.getRestTicks() + 1);
+        if(warrior.getRestTicks() >= WARRIOR_REST_TICKS){
+            warrior.setHp(EcoWarrior.MAX_HP);
+            warrior.setRestTicks(0);
+        }
     }
 }

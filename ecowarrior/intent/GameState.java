@@ -48,6 +48,7 @@ public class GameState {
     private int ecoCap;
     private int seedStock;
     private int shieldStock;
+    private int bonusEarned;
 
     public GameState(){
         this.ecoWarriors = new ArrayList<>();
@@ -162,6 +163,23 @@ public class GameState {
     }
     public void setAchievement(int achievement){
         this.achievement = achievement;
+    }
+    /**
+     * Mengambil bonus achievement di luar rumus kill dan api padam.
+     * @return total bonus
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public int getBonusEarned(){
+        return this.bonusEarned;
+    }
+
+    /**
+     * Mengubah bonus achievement di luar rumus kill dan api padam.
+     * @param bonusEarned total bonus
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public void setBonusEarned(int bonusEarned){
+        this.bonusEarned = bonusEarned;
     }
 
     public void setBullets(ArrayList<Bullet> bullets) {
@@ -367,7 +385,7 @@ public class GameState {
     public ArrayList<DestroyerSnapshot> snapshotDestroyer(){
         ArrayList<DestroyerSnapshot> data = new ArrayList<>();
         for(Destroyer d : destroyers){
-            data.add(new DestroyerSnapshot(d.getX(), d.getY(), d.getRadius(), d.getIgniteTicks(), d.getDesX(), d.getAge(), d.getFrozenTicks() > 0, d.getTier() == Destroyer.TIER_TWO, d.isHidden()));
+            data.add(new DestroyerSnapshot(d.getX(), d.getY(), d.getRadius(), d.getIgniteTicks(), d.getDesX(), d.getAge(), d.getFrozenTicks() > 0, d.getTier() == Destroyer.TIER_TWO, d.isHidden(), d.getTier() == Destroyer.TIER_TWO ? d.getHp() / (double) Destroyer.TIER_TWO_MAX_HP : 1.0, d.getAttackCooldown() > 0));
         }
         return data;
     }
@@ -406,11 +424,14 @@ public class GameState {
         ArrayList<EcowarriorSnapshot> data = new ArrayList<>();
         for(EcoWarrior w : ecoWarriors){
         GameObject target = w.getTarget();
+            double hpRatio = w.getHp() / (double) EcoWarrior.MAX_HP;
+            boolean hurt = w.getHitFlashTicks() > 0;
+            boolean hidden = w.isResting();
             if(target != null){
-                data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), true, target.getX(), actionDuration(w)));
+                data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), true, target.getX(), actionDuration(w), hpRatio, hurt, hidden));
             }
             else{
-                data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), false, HAS_NO_TARGET, actionDuration(w)));
+                data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), false, HAS_NO_TARGET, actionDuration(w), hpRatio, hurt, hidden));
             }
         }
         return data;

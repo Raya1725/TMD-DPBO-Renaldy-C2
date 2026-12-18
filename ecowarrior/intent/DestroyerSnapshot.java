@@ -10,8 +10,10 @@ public final class DestroyerSnapshot {
     private final boolean frozen;
     private final boolean tierTwo;
     private final boolean hidden;
+    private final double hpRatio;
+    private final boolean attacking;
 
-    public DestroyerSnapshot(double x, double y, double radius, int igniteTicks, double desX, int age, boolean frozen, boolean tierTwo, boolean hidden){
+    public DestroyerSnapshot(double x, double y, double radius, int igniteTicks, double desX, int age, boolean frozen, boolean tierTwo, boolean hidden, double hpRatio, boolean attacking){
         this.x = x;
         this.y = y;
         this.radius = radius;
@@ -21,6 +23,26 @@ public final class DestroyerSnapshot {
         this.frozen = frozen;
         this.tierTwo = tierTwo;
         this.hidden = hidden;
+        this.hpRatio = hpRatio;
+        this.attacking = attacking;
+    }
+
+    /**
+     * Mengambil perbandingan nyawa destroyer terhadap nyawa penuh.
+     * @return nilai 0.0 sampai 1.0
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public double getHpRatio() {
+        return hpRatio;
+    }
+
+    /**
+     * Menandai apakah destroyer baru saja memukul warrior.
+     * @return true jika sedang animasi serang
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public boolean isAttacking() {
+        return attacking;
     }
 
     /**
