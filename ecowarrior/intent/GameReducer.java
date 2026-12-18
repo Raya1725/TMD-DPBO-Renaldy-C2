@@ -3,7 +3,6 @@ package intent;
 import model.*;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 public class GameReducer {
     private static final int INTERVAL_SPAWN = 120;
@@ -32,6 +31,10 @@ public class GameReducer {
 
     public GameState reduce(GameState currentState, GameIntent intent){
         if(currentState.getStatus() == GameStatus.GAME_OVER){
+            return currentState;
+        }
+        else if(currentState.getStatus() == GameStatus.PAUSED){
+            handlePaused(currentState, intent);
             return currentState;
         }
         if(intent.getType() == GameIntentType.MOUSE_CLICK){
@@ -126,6 +129,23 @@ public class GameReducer {
             return null;
         }
         return candidates.get(currentState.getRandom().nextInt(candidates.size()));
+    }
+
+    private void handlePaused(GameState currentState, GameIntent intent){
+        if(intent.getType() == GameIntentType.CLOSE_SHOP){
+            currentState.setStatus(GameStatus.PLAYING);
+        }
+        else{
+            currentState.setReason(GameOverReason.STOPPED);
+            currentState.setStatus(GameStatus.GAME_OVER);
+        }
+    }
+
+    private GameObject findShopAt(GameState currentState, double x, double y){
+        if(currentState.getShop() != null && currentState.getShop().distanceTo(x, y) <= currentState.getShop().getRadius()){
+            return currentState.getShop();
+        }
+        return null;
     }
 
     private void huntTree(GameState currentState, Destroyer destroyer){
@@ -248,6 +268,10 @@ public class GameReducer {
             progressExtinguished(currentState, w, (Field) t);
             return;
         }
+        if(t instanceof Shop){
+            openShop(currentState, w);
+            return;
+        }
         shootAt(currentState, w, t);
     }
 
@@ -282,6 +306,11 @@ public class GameReducer {
         }
     }
 
+    private void openShop(GameState currentState, EcoWarrior w){
+        currentState.setStatus(GameStatus.PAUSED);
+        clearTarget(w);
+    }
+
     private void clearTarget(EcoWarrior warrior){
         warrior.setTarget(null);
         warrior.setExtinguishedTicks(0);
@@ -311,8 +340,12 @@ public class GameReducer {
 
     private GameObject findCandidate(GameState currentState, double x, double y){
         GameObject destroyer = findDestroyerAt(currentState, x, y);
+        GameObject shop = findShopAt(currentState, x, y);
         if(destroyer != null){
             return destroyer;
+        }
+        else if(shop != null){
+            return shop;
         }
         return findBurningFieldAt(currentState, x, y);
     }

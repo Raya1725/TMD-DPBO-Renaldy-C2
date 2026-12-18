@@ -16,6 +16,7 @@ public class GameWindow extends JFrame {
      private volatile boolean running;
      private final StartMenu menu;
      private final BitMapFont font;
+     private volatile boolean shopDialogOpen;
 
      public GameWindow(String username, StartMenu menu, BitMapFont font){
           this.state = new GameState();
@@ -53,6 +54,7 @@ public class GameWindow extends JFrame {
           Thread thread = new Thread(() -> {
                while(running){
                     dispatch(new GameIntent(GameIntentType.TICK));
+                    checkShopOpen();
                     try{
                          Thread.sleep(FRAME_DELAY_MS);
                     } catch (InterruptedException e) {
@@ -88,5 +90,22 @@ public class GameWindow extends JFrame {
                     menu.saveAndShow(state.getUsername(), desKalah, apiPadam, achievementTotal);
                });
           }
+     }
+
+     private void checkShopOpen(){
+          boolean perluBuka = state.getStatus() == GameStatus.PAUSED && !shopDialogOpen;
+          synchronized (lock){
+               if(perluBuka){
+                    shopDialogOpen = true;
+               }
+          }
+          if(perluBuka){
+               SwingUtilities.invokeLater(() ->{
+                    JOptionPane.showMessageDialog(this, "Toko");
+                    dispatch(new GameIntent(GameIntentType.CLOSE_SHOP));
+                    shopDialogOpen = false;
+               });
+          }
+
      }
 }
