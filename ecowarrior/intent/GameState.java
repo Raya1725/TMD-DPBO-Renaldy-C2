@@ -18,7 +18,7 @@ public class GameState {
     private static final double CELL_SIZE = 100;
     private static final int ROWS = (int) (AREA_HEIGHT / CELL_SIZE);
     private static final int COLS = (int) (AREA_WIDTH / CELL_SIZE);
-    private static final int TREE_COUNT = 24;
+    private static final int TREE_COUNT = ROWS * COLS;
     private static final int TREE_JITTER = 25;
     private static final int TREE_RADIUS = 10;
     private static final int TREE_VARIANT_COUNT = 3;
