@@ -188,7 +188,8 @@ public class GameReducer {
     }
 
     private void countAchievement(GameState currentState){
-        currentState.setAchievement(Tachievement.hitungAchievement(currentState.getDestroyerDefeated(), currentState.getFireExtinguished()));
+        currentState.setTotalEarned(Tachievement.hitungAchievement(currentState.getDestroyerDefeated(), currentState.getFireExtinguished()));
+        currentState.setAchievement(currentState.getTotalEarned() - currentState.getSpent());
     }
 
     private void spreadFire(GameState currentState, int index){

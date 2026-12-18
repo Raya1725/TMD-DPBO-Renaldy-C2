@@ -40,6 +40,8 @@ public class GameState {
     private int burntCount;
     private int achievement;
     private final ArrayList<Tree> trees;
+    private int totalEarned;
+    private int spent;
 
     public GameState(){
         this.ecoWarriors = new ArrayList<>();
@@ -48,6 +50,8 @@ public class GameState {
         this.fields = new ArrayList<>();
         this.trees = new ArrayList<>();
         this.achievement = 0;
+        this.totalEarned = 0;
+        this.spent = 0;
         for(int baris = 0; baris < ROWS; baris++){
             for(int col = 0; col < COLS; col++){
                 double x = col * CELL_SIZE + CELL_SIZE / 2;
@@ -238,6 +242,19 @@ public class GameState {
 
     public static int getTreeVariantCount(){
         return TREE_VARIANT_COUNT;
+    }
+
+    public int getTotalEarned() {
+        return this.totalEarned;
+    }
+    public int getSpent(){
+        return this.spent;
+    }
+    public void setTotalEarned(int totalEarned){
+        this.totalEarned = totalEarned;
+    }
+    public void setSpent(int spent){
+        this.spent = spent;
     }
 
     public ArrayList<DestroyerSnapshot> snapshotDestroyer(){

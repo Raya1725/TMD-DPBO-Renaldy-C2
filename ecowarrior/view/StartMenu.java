@@ -196,6 +196,11 @@ public class StartMenu extends JFrame {
         showMenu();
     }
 
+    public void saveAndShow(String username, int destroyer, int fire, int achievement){
+        dispatch(new TachievementIntent(TachievementIntentType.SAVE_HASIL, username, destroyer, fire, achievement));
+        showMenu();
+    }
+
     private void styleButton(JButton button){
         button.setAlignmentX(Component.CENTER_ALIGNMENT);
     }

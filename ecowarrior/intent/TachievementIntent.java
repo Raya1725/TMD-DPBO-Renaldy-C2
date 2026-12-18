@@ -5,6 +5,7 @@ public class TachievementIntent {
     private String username;
     private int destroyer;
     private int fire;
+    private int achievement;
 
     public TachievementIntent(){
 
@@ -22,6 +23,13 @@ public class TachievementIntent {
         this.destroyer = destroyer;
         this.fire = fire;
     }
+    public TachievementIntent(TachievementIntentType type, String username, int destroyer, int fire, int achievement){
+        this.type = type;
+        this.username = username;
+        this.destroyer = destroyer;
+        this.fire = fire;
+        this.achievement = achievement;
+    }
 
     public TachievementIntentType getType(){
         return this.type;
@@ -34,5 +42,8 @@ public class TachievementIntent {
     }
     public int getFire(){
         return this.fire;
+    }
+    public int getAchievement(){
+        return this.achievement;
     }
 }

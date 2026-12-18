@@ -90,7 +90,7 @@ public class TachievementReducer {
             }
             int totalDestroyer = tachievement.getDestroyer() + intent.getDestroyer();
             int totalFire = tachievement.getFire() + intent.getFire();
-            int achievementBaru = Tachievement.hitungAchievement(totalDestroyer, totalFire);
+            int achievementBaru = tachievement.getAchievement() + intent.getAchievement();
             table.updateData(intent.getUsername(), totalDestroyer, totalFire, achievementBaru);
             loadData(currentState);
         } catch (Exception e) {

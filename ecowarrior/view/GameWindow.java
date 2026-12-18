@@ -77,6 +77,7 @@ public class GameWindow extends JFrame {
           synchronized (lock){
                int desKalah = state.getDestroyerDefeated();
                int apiPadam = state.getFireExtinguished();
+               int achievementTotal = state.getAchievement();
                GameOverReason reason = state.getReason();
                SwingUtilities.invokeLater(() -> {
                     if(reason == GameOverReason.FOREST_BURNT){
@@ -84,7 +85,7 @@ public class GameWindow extends JFrame {
                          new GameOverDialog(this, state.getUsername(), desKalah, apiPadam, state.getAchievement(), this.font).setVisible(true);
                     }
                     dispose();
-                    menu.saveAndShow(state.getUsername(), desKalah, apiPadam);
+                    menu.saveAndShow(state.getUsername(), desKalah, apiPadam, achievementTotal);
                });
           }
      }
