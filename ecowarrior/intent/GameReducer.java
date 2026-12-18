@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 
 public class GameReducer {
     private static final int INTERVAL_SPAWN = 120;
@@ -40,6 +41,9 @@ public class GameReducer {
     private static final int MAX_ECO_CAP = 8;
     private static final int PLANT_DURATION_TICKS = 45;
     private static final int SAPLING_GROW_TICKS = 10 * TICKS_PER_SECOND;
+    private static final int SHIELD_WORK_TICKS = 45;
+    private static final int SHIELD_DURATION_TICKS = 20 * TICKS_PER_SECOND;
+    private static final int FREEZE_DURATION_TICKS = 8 * TICKS_PER_SECOND;
 
     public GameState reduce(GameState currentState, GameIntent intent){
         if(currentState.getStatus() == GameStatus.GAME_OVER){
@@ -93,6 +97,7 @@ public class GameReducer {
         EcoWarrior w = findNearestFreeWarrior(currentState, candidate);
         if(w != null){
             w.setPlanting(isPlantTarget(candidate));
+            w.setShielding(isShieldTarget(candidate));
             w.setTarget(candidate);
         }
     }
@@ -130,6 +135,10 @@ public class GameReducer {
 
     private void moveDestroyers(GameState currentState){
         for(Destroyer destroyer : currentState.getDestroyers()){
+            if(destroyer.getFrozenTicks() > 0){
+                destroyer.setFrozenTicks(destroyer.getFrozenTicks() - 1);
+                continue;
+            }
             destroyer.setAge(destroyer.getAge() + 1);
             destroyer.setFireDropCounter(destroyer.getFireDropCounter() + 1);
             if(destroyer.getFireDropCounter() >= BURN_COOLDOWN_TICKS){
@@ -142,7 +151,8 @@ public class GameReducer {
     }
 
     private boolean isTreeBurnable(GameState currentState, Tree tree){
-        return currentState.getFields().get(tree.getFieldIndex()).getState() == FieldState.HEALTHY;
+        Field field = currentState.getFields().get(tree.getFieldIndex());
+        return field.getState() == FieldState.HEALTHY && field.getShieldTicks() == 0;
     }
 
     private Tree pickTree(GameState currentState){
@@ -223,6 +233,9 @@ public class GameReducer {
                     currentState.getEcoWarriors().add(new EcoWarrior(GameState.getPosXEco(), GameState.getPosYEco(), ECO_RADIUS, ECO_SPEED));
             }
             case SEED -> currentState.setSeedStock(currentState.getSeedStock() + 1);
+            case RAIN -> extinguishAllFires(currentState);
+            case SHIELD -> currentState.setShieldStock(currentState.getShieldStock() + 1);
+            case FREEZE -> freezeDestroyers(currentState);
             default ->{}
         }
     }
@@ -250,6 +263,9 @@ public class GameReducer {
     private void updateField(GameState currentState){
         for(int i = 0; i < currentState.getFields().size(); i++){
             Field field = currentState.getFields().get(i);
+            if(field.getShieldTicks() > 0){
+                field.setShieldTicks(field.getShieldTicks() - 1);
+            }
             if(field.getState() == FieldState.BURNING){
                 field.setBurnTicks(field.getBurnTicks() + 1);
                 if(field.getBurnTicks() == SPREAD_TICKS){
@@ -288,7 +304,7 @@ public class GameReducer {
             int c = col + NEIGHBOR_COL[i];
             if(r >= 0 && r < rows && c >= 0 && c < cols){
                 Field neighbor = currentState.getFields().get(r * cols + c);
-                if(neighbor.getState() == FieldState.HEALTHY){
+                if(neighbor.getState() == FieldState.HEALTHY && neighbor.getShieldTicks() == 0){
                     neighbor.setState(FieldState.BURNING);
                     neighbor.setBurnTicks(0);
                 }
@@ -356,6 +372,9 @@ public class GameReducer {
             if(w.isPlanting()){
                 progressPlant(currentState, w, (Field) t);
             }
+            else if(w.isShielding()){
+                progressShield(currentState, w, (Field) t);
+            }
             else{
                 progressExtinguished(currentState, w, (Field) t);
             }
@@ -410,6 +429,7 @@ public class GameReducer {
         warrior.setTarget(null);
         warrior.setExtinguishedTicks(0);
         warrior.setPlanting(false);
+        warrior.setShielding(false);
     }
 
     private GameObject findDestroyerAt(GameState currentState, double x, double y){
@@ -447,7 +467,11 @@ public class GameReducer {
         if(burning != null){
             return burning;
         }
-        return findBurntFieldAt(currentState, x, y);
+        GameObject burnt = findBurntFieldAt(currentState, x, y);
+        if(burnt != null){
+            return burnt;
+        }
+        return findHealthyFieldAt(currentState, x, y);
     }
 
     private boolean isAlreadyTargeted(GameState currentState, GameObject candidate){
@@ -528,6 +552,10 @@ public class GameReducer {
         if(t instanceof Field && w.isPlanting()){
             return ((Field) t).getState() == FieldState.BURNT;
         }
+        if(t instanceof Field && w.isShielding()){
+            Field field = (Field) t;
+            return field.getState() == FieldState.HEALTHY && field.getShieldTicks() == 0;
+        }
         return isTargetValid(t);
     }
 
@@ -601,7 +629,7 @@ public class GameReducer {
     // dan pertumbuhan berhenti (tidak di-reset) saat terbakar. Kompleksitas: O(T) per tick.
     private void growSaplings(GameState currentState){
         for(Tree tree : currentState.getTrees()){
-            if(tree.isSapling() && isTreeBurnable(currentState, tree)){
+            if(tree.isSapling() && currentState.getFields().get(tree.getFieldIndex()).getState() == FieldState.HEALTHY){
                 tree.setGrowTicks(tree.getGrowTicks() + 1);
                 if(tree.getGrowTicks() >= SAPLING_GROW_TICKS){
                     tree.setSapling(false);
@@ -655,5 +683,77 @@ public class GameReducer {
      */
     public static int getPlantDurationTicks() {
         return PLANT_DURATION_TICKS;
+    }
+    private boolean isShieldTarget(GameObject candidate){
+        return candidate instanceof Field && ((Field) candidate).getState() == FieldState.HEALTHY;
+    }
+
+    // Predicate dipakai agar penghitungan warrior per tugas tidak ditulis ulang untuk setiap jenis tugas.
+    // Kompleksitas: waktu O(W), W = jumlah warrior.
+    private int countWarriors(GameState currentState, Predicate<EcoWarrior> condition){
+        int count = 0;
+        for(EcoWarrior w : currentState.getEcoWarriors()){
+            if(condition.test(w)){
+                count++;
+            }
+        }
+        return count;
+    }
+
+    // Stok baru berkurang saat pasang selesai, jadi warrior yang sedang berjalan ikut dihitung
+    // agar stok 1 tidak bisa dipakai dua warrior sekaligus.
+    private boolean hasFreeShield(GameState currentState){
+        return currentState.getShieldStock() > countWarriors(currentState, EcoWarrior::isShielding);
+    }
+
+    private GameObject findHealthyFieldAt(GameState currentState, double x, double y){
+        if(!hasFreeShield(currentState)){
+            return null;
+        }
+        Field field = fieldAt(currentState, x, y);
+        if(field.getState() == FieldState.HEALTHY && field.getShieldTicks() == 0){
+            return field;
+        }
+        return null;
+    }
+
+    // Counter extinguishedTicks dipakai ulang sebagai progress kerja, sama seperti menanam.
+    private void progressShield(GameState currentState, EcoWarrior warrior, Field field){
+        warrior.setExtinguishedTicks(warrior.getExtinguishedTicks() + 1);
+        if(warrior.getExtinguishedTicks() >= SHIELD_WORK_TICKS){
+            field.setShieldTicks(SHIELD_DURATION_TICKS);
+            currentState.setShieldStock(currentState.getShieldStock() - 1);
+            clearTarget(warrior);
+        }
+    }
+
+    // applyHit tidak dipakai karena akan menambah angka Fire; hujan sengaja tanpa poin.
+    // Kompleksitas: waktu O(F), F = jumlah field (48).
+    private void extinguishAllFires(GameState currentState){
+        for(Field field : currentState.getFields()){
+            if(field.getState() == FieldState.BURNING){
+                field.setState(FieldState.HEALTHY);
+                field.setBurnTicks(0);
+            }
+        }
+    }
+
+    // Daftar disalin lalu diacak supaya urutan asli destroyer tidak berubah.
+    // Kompleksitas: waktu O(D), D = jumlah destroyer.
+    private void freezeDestroyers(GameState currentState){
+        ArrayList<Destroyer> candidates = new ArrayList<>(currentState.getDestroyers());
+        Collections.shuffle(candidates, currentState.getRandom());
+        int count = (candidates.size() + 1) / 2;
+        for(int i = 0; i < count; i++){
+            candidates.get(i).setFrozenTicks(FREEZE_DURATION_TICKS);
+        }
+    }
+    /**
+     * Mengambil lama warrior memasang satu pelindung.
+     * @return durasi kerja dalam tick
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public static int getShieldWorkTicks() {
+        return SHIELD_WORK_TICKS;
     }
 }

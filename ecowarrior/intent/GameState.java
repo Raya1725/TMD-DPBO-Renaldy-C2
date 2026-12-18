@@ -47,6 +47,7 @@ public class GameState {
     private int hoseBuffTicks;
     private int ecoCap;
     private int seedStock;
+    private int shieldStock;
 
     public GameState(){
         this.ecoWarriors = new ArrayList<>();
@@ -345,11 +346,28 @@ public class GameState {
     public void setShop(Shop shop){
         this.shop = shop;
     }
+    /**
+     * Mengambil jumlah pelindung yang dimiliki pemain.
+     * @return stok pelindung
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public int getShieldStock() {
+        return shieldStock;
+    }
+
+    /**
+     * Mengubah jumlah pelindung yang dimiliki pemain.
+     * @param shieldStock stok pelindung baru
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public void setShieldStock(int shieldStock) {
+        this.shieldStock = shieldStock;
+    }
 
     public ArrayList<DestroyerSnapshot> snapshotDestroyer(){
         ArrayList<DestroyerSnapshot> data = new ArrayList<>();
         for(Destroyer d : destroyers){
-            data.add(new DestroyerSnapshot(d.getX(), d.getY(), d.getRadius(), d.getIgniteTicks(), d.getDesX(), d.getAge()));
+            data.add(new DestroyerSnapshot(d.getX(), d.getY(), d.getRadius(), d.getIgniteTicks(), d.getDesX(), d.getAge(), d.getFrozenTicks() > 0));
         }
         return data;
     }
@@ -357,7 +375,7 @@ public class GameState {
     public ArrayList<FieldSnapshot> snapshotField(){
         ArrayList<FieldSnapshot> data = new ArrayList<>();
         for(Field f : fields){
-            data.add(new FieldSnapshot(f.getX(), f.getY(), FieldStatus.valueOf(f.getState().name()), f.getHasTree(), f.getBurnTicks()));
+            data.add(new FieldSnapshot(f.getX(), f.getY(), FieldStatus.valueOf(f.getState().name()), f.getHasTree(), f.getBurnTicks(), f.getShieldTicks() > 0));
         }
         return data;
     }
@@ -374,6 +392,9 @@ public class GameState {
     private int actionDuration(EcoWarrior w){
         if(w.isPlanting()){
             return GameReducer.getPlantDurationTicks();
+        }
+        if(w.isShielding()){
+            return GameReducer.getShieldWorkTicks();
         }
         if(hoseBuffTicks > 0){
             return GameReducer.getHoseExtinguishedTicks();

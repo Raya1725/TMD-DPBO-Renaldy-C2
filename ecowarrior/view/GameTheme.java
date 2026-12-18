@@ -39,6 +39,8 @@ public final class GameTheme {
     public static final String SHOP_ICON = "assets/shop/shop_icon.png";
     public static final String SAPLING_HEALTHY = "assets/tree/sapling_healthy_1.png";
     public static final String SAPLING_BURNT = "assets/tree/sapling_burnt_1.png";
+    public static final String SHIELD_OVERLAY = "assets/effect/shield_overlay.png";
+    public static final String DESTROYER_FROZEN = "assets/Destroyer/demon_frozen.png";
 
     // Surfaces & backgrounds
     public static final Color BG_DARK = new Color(0x12, 0x1C, 0x18);

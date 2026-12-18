@@ -95,6 +95,8 @@ public class GamePanel extends JPanel {
     private final BufferedImage shopImage;
     private final BufferedImage saplingHealthyImage;
     private final BufferedImage saplingBurntImage;
+    private final BufferedImage shieldOverlayImage;
+    private final BufferedImage destroyerFrozenImage;
     private List<FieldSnapshot> fieldSnapshots;
     private List<DestroyerSnapshot> destroyerSnapshots;
     private List<EcowarriorSnapshot> ecowarriorSnapshots;
@@ -114,6 +116,8 @@ public class GamePanel extends JPanel {
         this.shopImage = ImageLoader.load(GameTheme.SHOP_ICON);
         this.saplingHealthyImage = ImageLoader.load(GameTheme.SAPLING_HEALTHY);
         this.saplingBurntImage = ImageLoader.load(GameTheme.SAPLING_BURNT);
+        this.shieldOverlayImage = ImageLoader.load(GameTheme.SHIELD_OVERLAY);
+        this.destroyerFrozenImage = ImageLoader.load(GameTheme.DESTROYER_FROZEN);
         this.fireFrames = loadFrame(FIRE_PATH_PREFIX, FIRE_FRAME_COUNT, FIRE_FRAME_START_INDEX);
         this.warriorIdleFrames = loadFrame(WARRIOR_IDLE_PATH_PREFIX, WARRIOR_FRAME_COUNT, WARRIOR_FRAME_START_INDEX);
         this.warriorAttackFrames = loadFrame(WARRIOR_ATTACK_PATH_PREFIX, WARRIOR_FRAME_COUNT, WARRIOR_FRAME_START_INDEX);
@@ -133,6 +137,7 @@ public class GamePanel extends JPanel {
             refreshSnapshot();
             drawFields(g);
             drawTrees(g);
+            drawShields(g);
             drawShop(g);
             drawBunkers(g);
             drawUnit(g);
@@ -244,6 +249,10 @@ public class GamePanel extends JPanel {
         }
         if(currentState.getSeedStock() > 0){
             this.font.drawText(grap, "Bibit " + currentState.getSeedStock(), HUD_X, HUD_Y_START + (line * HUD_LINE_HEIGHT), HUD_TEXT_HEIGHT);
+            line++;
+        }
+        if(currentState.getShieldStock() > 0){
+            this.font.drawText(grap, "Pelindung " + currentState.getShieldStock(), HUD_X, HUD_Y_START + (line * HUD_LINE_HEIGHT), HUD_TEXT_HEIGHT);
         }
         grap.dispose();
     }
@@ -340,6 +349,17 @@ public class GamePanel extends JPanel {
         }
     }
 
+    // Digambar setelah pohon agar kubah perisai terlihat menutupi pohon di atasnya.
+    private void drawShields(Graphics g){
+        for(FieldSnapshot f : fieldSnapshots){
+            if(f.isShielded()){
+                int x = (int) (f.getX() - shieldOverlayImage.getWidth() / 2.0);
+                int y = (int) (f.getY() - shieldOverlayImage.getHeight() / 2.0);
+                g.drawImage(shieldOverlayImage, x, y, null);
+            }
+        }
+    }
+
     private void drawTree(Graphics g, TreeSnapshot t){
         FieldSnapshot f = fieldSnapshots.get(t.getFieldIndex());
         int variant = t.getVariant();
@@ -433,6 +453,9 @@ public class GamePanel extends JPanel {
     }
 
     private BufferedImage destroyerImageFor(DestroyerSnapshot destroyer){
+        if(destroyer.isFrozen() && destroyerFrozenImage != null){
+            return destroyerFrozenImage;
+        }
         if(destroyer.getIgniteTicks() > 0 && destroyerBurnFrame != null){
             return destroyerBurnFrame[burnPoseIndex(destroyer)];
         }

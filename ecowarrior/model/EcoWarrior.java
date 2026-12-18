@@ -6,6 +6,7 @@ public class EcoWarrior extends GameObject{
     private int cooldown;
     private int extinguishedTicks;
     private boolean planting;
+    private boolean shielding;
 
     public EcoWarrior(double x, double y, double radius, double speed){
         super(x, y, radius);
@@ -53,5 +54,22 @@ public class EcoWarrior extends GameObject{
      */
     public void setPlanting(boolean planting){
         this.planting = planting;
+    }
+    /**
+     * Menandai apakah target warrior ini adalah field untuk dipasangi pelindung.
+     * @return true jika warrior bertugas memasang pelindung
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public boolean isShielding(){
+        return this.shielding;
+    }
+
+    /**
+     * Mengubah tugas warrior menjadi memasang pelindung atau bukan.
+     * @param shielding true jika bertugas memasang pelindung
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public void setShielding(boolean shielding){
+        this.shielding = shielding;
     }
 }

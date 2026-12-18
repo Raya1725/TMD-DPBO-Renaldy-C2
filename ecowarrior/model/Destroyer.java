@@ -9,6 +9,7 @@ public class Destroyer extends GameObject {
     private Tree targetTree;
     private int igniteTicks;
     private int age;
+    private int frozenTicks;
 
     public Destroyer(double x, double y, double radius, double speed){
         super(x, y, radius);
@@ -60,5 +61,22 @@ public class Destroyer extends GameObject {
     }
     public void setIgniteTicks(int igniteTicks){
         this.igniteTicks = igniteTicks;
+    }
+    /**
+     * Mengambil sisa waktu beku destroyer dalam tick.
+     * @return sisa tick beku, 0 jika tidak beku
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public int getFrozenTicks(){
+        return this.frozenTicks;
+    }
+
+    /**
+     * Mengubah sisa waktu beku destroyer.
+     * @param frozenTicks sisa tick beku
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public void setFrozenTicks(int frozenTicks){
+        this.frozenTicks = frozenTicks;
     }
 }
