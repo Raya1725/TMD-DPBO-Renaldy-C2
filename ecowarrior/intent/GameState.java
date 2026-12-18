@@ -46,6 +46,7 @@ public class GameState {
     private int speedBuffTicks;
     private int hoseBuffTicks;
     private int ecoCap;
+    private int seedStock;
 
     public GameState(){
         this.ecoWarriors = new ArrayList<>();
@@ -58,7 +59,8 @@ public class GameState {
         this.achievement = 0;
         this.totalEarned = 0;
         this.spent = 0;
-        this.ecoCap = GameReducer.getMaxEcoCap();
+        // Batas awal warrior sama dengan MAX_SPAWN agar Warrior Plus masih bisa dibeli.
+        this.ecoCap = GameReducer.getMaxSpawn();
         for(int baris = 0; baris < ROWS; baris++){
             for(int col = 0; col < COLS; col++){
                 double x = col * CELL_SIZE + CELL_SIZE / 2;
@@ -256,6 +258,23 @@ public class GameState {
     public static int getTreeVariantCount(){
         return TREE_VARIANT_COUNT;
     }
+    /**
+     * Mengambil jumlah bibit yang dimiliki pemain.
+     * @return stok bibit
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public int getSeedStock() {
+        return seedStock;
+    }
+
+    /**
+     * Mengubah jumlah bibit yang dimiliki pemain.
+     * @param seedStock stok bibit baru
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public void setSeedStock(int seedStock) {
+        this.seedStock = seedStock;
+    }
 
 
 
@@ -352,7 +371,10 @@ public class GameState {
         }
     }
 
-    private int actionDuration(){
+    private int actionDuration(EcoWarrior w){
+        if(w.isPlanting()){
+            return GameReducer.getPlantDurationTicks();
+        }
         if(hoseBuffTicks > 0){
             return GameReducer.getHoseExtinguishedTicks();
         }
@@ -364,10 +386,10 @@ public class GameState {
         for(EcoWarrior w : ecoWarriors){
         GameObject target = w.getTarget();
             if(target != null){
-                data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), true, target.getX(), actionDuration()));
+                data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), true, target.getX(), actionDuration(w)));
             }
             else{
-                data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), false, HAS_NO_TARGET, actionDuration()));
+                data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), false, HAS_NO_TARGET, actionDuration(w)));
             }
         }
         return data;
@@ -392,7 +414,7 @@ public class GameState {
     public ArrayList<TreeSnapshot> snapshotTree(){
         ArrayList<TreeSnapshot> data = new ArrayList<>();
         for(Tree T : trees){
-            data.add(new TreeSnapshot(T.getX(), T.getY(), T.getVariant(), T.getFieldIndex()));
+            data.add(new TreeSnapshot(T.getX(), T.getY(), T.getVariant(), T.getFieldIndex(), T.isSapling()));
         }
         return data;
     }

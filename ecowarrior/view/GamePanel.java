@@ -93,6 +93,8 @@ public class GamePanel extends JPanel {
     private final BufferedImage[] destroyerWalkFrame;
     private final BufferedImage[] destroyerBurnFrame;
     private final BufferedImage shopImage;
+    private final BufferedImage saplingHealthyImage;
+    private final BufferedImage saplingBurntImage;
     private List<FieldSnapshot> fieldSnapshots;
     private List<DestroyerSnapshot> destroyerSnapshots;
     private List<EcowarriorSnapshot> ecowarriorSnapshots;
@@ -110,6 +112,8 @@ public class GamePanel extends JPanel {
         this.grassHealthyImage = ImageLoader.load(GRASS_HEALTHY_PATH);
         this.grassBurntImage = ImageLoader.load(GRASS_BURNT_PATH);
         this.shopImage = ImageLoader.load(GameTheme.SHOP_ICON);
+        this.saplingHealthyImage = ImageLoader.load(GameTheme.SAPLING_HEALTHY);
+        this.saplingBurntImage = ImageLoader.load(GameTheme.SAPLING_BURNT);
         this.fireFrames = loadFrame(FIRE_PATH_PREFIX, FIRE_FRAME_COUNT, FIRE_FRAME_START_INDEX);
         this.warriorIdleFrames = loadFrame(WARRIOR_IDLE_PATH_PREFIX, WARRIOR_FRAME_COUNT, WARRIOR_FRAME_START_INDEX);
         this.warriorAttackFrames = loadFrame(WARRIOR_ATTACK_PATH_PREFIX, WARRIOR_FRAME_COUNT, WARRIOR_FRAME_START_INDEX);
@@ -234,6 +238,13 @@ public class GamePanel extends JPanel {
             this.font.drawText(grap, "Sepatu " + currentState.getSpeedBuffTicks() / GameReducer.getTicksPerSecond(), HUD_X, HUD_Y_START + (line * HUD_LINE_HEIGHT), HUD_TEXT_HEIGHT);
             line++;
         }
+        if(currentState.getHoseBuffTicks() > 0){
+            this.font.drawText(grap, "Selang " + currentState.getHoseBuffTicks() / GameReducer.getTicksPerSecond(), HUD_X, HUD_Y_START + (line * HUD_LINE_HEIGHT), HUD_TEXT_HEIGHT);
+            line++;
+        }
+        if(currentState.getSeedStock() > 0){
+            this.font.drawText(grap, "Bibit " + currentState.getSeedStock(), HUD_X, HUD_Y_START + (line * HUD_LINE_HEIGHT), HUD_TEXT_HEIGHT);
+        }
         grap.dispose();
     }
 
@@ -336,20 +347,23 @@ public class GamePanel extends JPanel {
             g.fillRect((int) t.getX(), (int) t.getY(), TREE_PLACEHOLDER_WIDTH, TREE_PLACEHOLDER_HEIGHT);
         }
         else{
-            BufferedImage image = treeHealthyImages[variant];
-            int x = (int) (t.getX() -  image.getWidth()/ 2.0);
-            int y = (int) (t.getY() - image.getHeight());
+            // Bibit hanya menukar gambar; alur gambar dan api sama dengan pohon dewasa
+            // supaya tidak ada logika animasi yang digandakan.
+            BufferedImage healthy = t.isSapling() ? saplingHealthyImage : treeHealthyImages[variant];
+            BufferedImage burnt = t.isSapling() ? saplingBurntImage : treeBurntImages[variant];
+            int x = (int) (t.getX() - healthy.getWidth() / 2.0);
+            int y = (int) (t.getY() - healthy.getHeight());
             if(f.getStatus() == FieldStatus.HEALTHY){
-                g.drawImage(treeHealthyImages[variant], x, y, null);
+                g.drawImage(healthy, x, y, null);
             }
             else if(f.getStatus() == FieldStatus.BURNING){
-                g.drawImage(treeHealthyImages[variant], x, y, null);
-                drawWithAlpha(g, treeBurntImages[variant], x, y, (float) burnProgress(f));
-                int[][] offsets = scaledOffsets(TREE_FLAME_OFFSETS, image.getWidth(), image.getHeight());
-                drawFlameSet(g, offsets, flameCountFor(f), x, y, (int) (image.getWidth() * TREE_FLAME_SIZE_RATIO), t.getFieldIndex());
+                g.drawImage(healthy, x, y, null);
+                drawWithAlpha(g, burnt, x, y, (float) burnProgress(f));
+                int[][] offsets = scaledOffsets(TREE_FLAME_OFFSETS, healthy.getWidth(), healthy.getHeight());
+                drawFlameSet(g, offsets, flameCountFor(f), x, y, (int) (healthy.getWidth() * TREE_FLAME_SIZE_RATIO), t.getFieldIndex());
             }
             else{
-                g.drawImage(treeBurntImages[variant], x, y, null);
+                g.drawImage(burnt, x, y, null);
             }
         }
     }
