@@ -367,7 +367,7 @@ public class GameState {
     public ArrayList<DestroyerSnapshot> snapshotDestroyer(){
         ArrayList<DestroyerSnapshot> data = new ArrayList<>();
         for(Destroyer d : destroyers){
-            data.add(new DestroyerSnapshot(d.getX(), d.getY(), d.getRadius(), d.getIgniteTicks(), d.getDesX(), d.getAge(), d.getFrozenTicks() > 0));
+            data.add(new DestroyerSnapshot(d.getX(), d.getY(), d.getRadius(), d.getIgniteTicks(), d.getDesX(), d.getAge(), d.getFrozenTicks() > 0, d.getTier() == Destroyer.TIER_TWO, d.isHidden()));
         }
         return data;
     }

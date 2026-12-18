@@ -44,6 +44,11 @@ public class GameReducer {
     private static final int SHIELD_WORK_TICKS = 45;
     private static final int SHIELD_DURATION_TICKS = 20 * TICKS_PER_SECOND;
     private static final int FREEZE_DURATION_TICKS = 8 * TICKS_PER_SECOND;
+    private static final int FREEZE_DURATION_TIER_TWO_TICKS = 5 * TICKS_PER_SECOND;
+    private static final int[] DESTROYER_CAP_THRESHOLDS = {50, 100, 200, 300, 400, 500};
+    private static final int TIER_TWO_START_SCORE = 600;
+    private static final int TIER_TWO_STEP_SCORE = 100;
+    private static final int CONVERT_HIDE_TICKS = 3 * TICKS_PER_SECOND;
 
     public GameState reduce(GameState currentState, GameIntent intent){
         if(currentState.getStatus() == GameStatus.GAME_OVER){
@@ -70,6 +75,7 @@ public class GameReducer {
         updateBuffs(currentState);
         spawnUnit(currentState);
         moveDestroyers(currentState);
+        updateConversions(currentState);
         updateField(currentState);
         growSaplings(currentState);
         checkGameOver(currentState);
@@ -117,7 +123,7 @@ public class GameReducer {
                 currentState.setSpawnEco(0);
             }
         }
-        if(currentState.getDestroyers().size() < MAX_SPAWN){
+        if(currentState.getDestroyers().size() < destroyerCap(currentState)){
             currentState.setSpawnDestroyer(currentState.getSpawnDestroyer() + 1);
             if(currentState.getSpawnDestroyer() == INTERVAL_SPAWN){
                 Destroyer newDestroyer = new Destroyer(GameState.getPosXDestroyer(), GameState.getPosYDestroyer(), DESTROYER_RADIUS, DESTROYER_SPEED);
@@ -137,6 +143,10 @@ public class GameReducer {
         for(Destroyer destroyer : currentState.getDestroyers()){
             if(destroyer.getFrozenTicks() > 0){
                 destroyer.setFrozenTicks(destroyer.getFrozenTicks() - 1);
+                continue;
+            }
+            if(destroyer.isConverting()){
+                advanceConversion(destroyer);
                 continue;
             }
             destroyer.setAge(destroyer.getAge() + 1);
@@ -434,7 +444,7 @@ public class GameReducer {
 
     private GameObject findDestroyerAt(GameState currentState, double x, double y){
         for(Destroyer destroyer : currentState.getDestroyers()){
-            if(destroyer.isAlive() && destroyer.distanceTo(x, y) <= destroyer.getRadius() && destroyer.getAge() >= SPAWN_PROTECTION_TICKS){
+            if(destroyer.isAlive() && !destroyer.isHidden() && destroyer.distanceTo(x, y) <= destroyer.getRadius() && destroyer.getAge() >= SPAWN_PROTECTION_TICKS){
                 return destroyer;
             }
         }
@@ -637,6 +647,86 @@ public class GameReducer {
             }
         }
     }
+    // Setiap ambang skor yang terlewati menambah satu slot destroyer. totalEarned dipakai (bukan saldo)
+    // agar belanja tidak menurunkan tingkat kesulitan. Kompleksitas: waktu O(K), K = jumlah ambang (6).
+    private int destroyerCap(GameState currentState){
+        int cap = MAX_SPAWN;
+        for(int threshold : DESTROYER_CAP_THRESHOLDS){
+            if(currentState.getTotalEarned() >= threshold){
+                cap++;
+            }
+        }
+        return cap;
+    }
+
+    // Target tipe 2 naik 1 per langkah skor dan tidak melebihi batas destroyer.
+    // Kompleksitas: waktu O(K), memori O(1).
+    private int tierTwoTarget(GameState currentState){
+        int score = currentState.getTotalEarned();
+        if(score < TIER_TWO_START_SCORE){
+            return 0;
+        }
+        int steps = (score - TIER_TWO_START_SCORE) / TIER_TWO_STEP_SCORE + 1;
+        return Math.min(steps, destroyerCap(currentState));
+    }
+
+    // Destroyer yang sedang konversi ikut dihitung agar satu ambang tidak memicu dua konversi.
+    // Kompleksitas: waktu O(D), D = jumlah destroyer.
+    private void updateConversions(GameState currentState){
+        int promoted = 0;
+        for(Destroyer destroyer : currentState.getDestroyers()){
+            if(destroyer.getTier() == Destroyer.TIER_TWO || destroyer.isConverting()){
+                promoted++;
+            }
+        }
+        if(promoted < tierTwoTarget(currentState)){
+            startConversion(currentState);
+        }
+    }
+
+    // Hanya destroyer yang sedang tidak membakar dan tidak beku yang boleh pulang ke bunker,
+    // supaya progress ignite dan efek beku tidak terputus di tengah jalan.
+    private boolean isConvertible(Destroyer destroyer){
+        return destroyer.getTier() == Destroyer.TIER_ONE && !destroyer.isConverting()
+                && destroyer.getIgniteTicks() == 0 && destroyer.getFrozenTicks() == 0;
+    }
+
+    private void startConversion(GameState currentState){
+        for(Destroyer destroyer : currentState.getDestroyers()){
+            if(isConvertible(destroyer)){
+                destroyer.setConverting(true);
+                return;
+            }
+        }
+    }
+
+    // Tahap 1: berjalan ke bunker. Tahap 2: bersembunyi CONVERT_HIDE_TICKS lalu keluar sebagai tipe 2.
+    private void advanceConversion(Destroyer destroyer){
+        double bunkerX = GameState.getPosXDestroyer();
+        double bunkerY = GameState.getPosYDestroyer();
+        if(destroyer.getHiddenTicks() == 0 && destroyer.distanceTo(bunkerX, bunkerY) > 0){
+            destroyer.moveToward(bunkerX, bunkerY, destroyer.getSpeed());
+            return;
+        }
+        destroyer.setHiddenTicks(destroyer.getHiddenTicks() + 1);
+        if(destroyer.getHiddenTicks() >= CONVERT_HIDE_TICKS){
+            finishConversion(destroyer);
+        }
+    }
+
+    // Umur direset ke 0 agar destroyer tipe 2 mendapat spawn protection seperti destroyer baru,
+    // dan tujuan jalan diset ke posisi sekarang agar ia memilih tujuan acak yang baru.
+    private void finishConversion(Destroyer destroyer){
+        destroyer.setTier(Destroyer.TIER_TWO);
+        destroyer.setConverting(false);
+        destroyer.setHiddenTicks(0);
+        destroyer.setAge(0);
+        destroyer.setIgniteTicks(0);
+        destroyer.setTargetTree(null);
+        destroyer.setFireDropCounter(BURN_COOLDOWN_TICKS);
+        destroyer.setDesX(destroyer.getX());
+        destroyer.setDesY(destroyer.getY());
+    }
 
     public static int getIgniteDurationTick(){
         return IGNITE_DURATION_TICK;
@@ -745,7 +835,8 @@ public class GameReducer {
         Collections.shuffle(candidates, currentState.getRandom());
         int count = (candidates.size() + 1) / 2;
         for(int i = 0; i < count; i++){
-            candidates.get(i).setFrozenTicks(FREEZE_DURATION_TICKS);
+            Destroyer target = candidates.get(i);
+            target.setFrozenTicks(target.getTier() == Destroyer.TIER_TWO ? FREEZE_DURATION_TIER_TWO_TICKS : FREEZE_DURATION_TICKS);
         }
     }
     /**

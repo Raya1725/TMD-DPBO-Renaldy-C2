@@ -23,6 +23,8 @@ public class GamePanel extends JPanel {
     private final Consumer<GameIntent> intentSender;
     private static final String DESTROYER_WALK_PATH_PREFIX = "assets/Destroyer/demon_walk_";
     private static final String DESTROYER_BURN_PATH_PREFIX = "assets/Destroyer/demon_burn_";
+    private static final String DESTROYER_TWO_WALK_PATH_PREFIX = "assets/Destroyer/demon2_walk_";
+    private static final String DESTROYER_TWO_BURN_PATH_PREFIX = "assets/Destroyer/demon2_burn_";
     private static final int DESTROYER_FRAME_START_INDEX = 1;
     private static final int DESTROYER_WALK_FRAME_COUNT = 4;
     private static final int DESTROYER_BURN_FRAME_COUNT = 3;
@@ -92,6 +94,8 @@ public class GamePanel extends JPanel {
     private final BufferedImage[] treeBurntImages;
     private final BufferedImage[] destroyerWalkFrame;
     private final BufferedImage[] destroyerBurnFrame;
+    private final BufferedImage[] destroyerTwoWalkFrame;
+    private final BufferedImage[] destroyerTwoBurnFrame;
     private final BufferedImage shopImage;
     private final BufferedImage saplingHealthyImage;
     private final BufferedImage saplingBurntImage;
@@ -126,6 +130,8 @@ public class GamePanel extends JPanel {
         this.treeBurntImages = loadFrame(TREE_BURNT_PATH_PREFIX, GameState.getTreeVariantCount(), TREE_START_INDEX);
         this.destroyerWalkFrame = loadFrame(DESTROYER_WALK_PATH_PREFIX, DESTROYER_WALK_FRAME_COUNT, DESTROYER_FRAME_START_INDEX);
         this.destroyerBurnFrame = loadFrame(DESTROYER_BURN_PATH_PREFIX, DESTROYER_BURN_FRAME_COUNT, DESTROYER_FRAME_START_INDEX);
+        this.destroyerTwoWalkFrame = loadFrame(DESTROYER_TWO_WALK_PATH_PREFIX, DESTROYER_WALK_FRAME_COUNT, DESTROYER_FRAME_START_INDEX);
+        this.destroyerTwoBurnFrame = loadFrame(DESTROYER_TWO_BURN_PATH_PREFIX, DESTROYER_BURN_FRAME_COUNT, DESTROYER_FRAME_START_INDEX);
         setupMouse();
         setupKeyboard();
     }
@@ -456,10 +462,13 @@ public class GamePanel extends JPanel {
         if(destroyer.isFrozen() && destroyerFrozenImage != null){
             return destroyerFrozenImage;
         }
-        if(destroyer.getIgniteTicks() > 0 && destroyerBurnFrame != null){
-            return destroyerBurnFrame[burnPoseIndex(destroyer)];
+        // Tipe 2 hanya menukar set frame; logika pose dan animasi dipakai bersama tipe 1.
+        BufferedImage[] burnFrames = destroyer.isTierTwo() ? destroyerTwoBurnFrame : destroyerBurnFrame;
+        BufferedImage[] walkFrames = destroyer.isTierTwo() ? destroyerTwoWalkFrame : destroyerWalkFrame;
+        if(destroyer.getIgniteTicks() > 0 && burnFrames != null){
+            return burnFrames[burnPoseIndex(destroyer)];
         }
-        return currentFrame(destroyerWalkFrame, DESTROYER_WALK_FRAME_MS);
+        return currentFrame(walkFrames, DESTROYER_WALK_FRAME_MS);
     }
 
     private boolean isFacingLeft(EcowarriorSnapshot warrior){
@@ -483,6 +492,9 @@ public class GamePanel extends JPanel {
     }
 
     private void drawDestroyer(Graphics g, DestroyerSnapshot destroyer){
+        if(destroyer.isHidden()){
+            return;
+        }
         BufferedImage image = destroyerImageFor(destroyer);
         if(image == null){
             drawCircle(g, destroyer.getX(), destroyer.getY(), destroyer.getRadius(), Color.MAGENTA);

@@ -8,8 +8,10 @@ public final class DestroyerSnapshot {
     private final double desX;
     private final int age;
     private final boolean frozen;
+    private final boolean tierTwo;
+    private final boolean hidden;
 
-    public DestroyerSnapshot(double x, double y, double radius, int igniteTicks, double desX, int age, boolean frozen){
+    public DestroyerSnapshot(double x, double y, double radius, int igniteTicks, double desX, int age, boolean frozen, boolean tierTwo, boolean hidden){
         this.x = x;
         this.y = y;
         this.radius = radius;
@@ -17,6 +19,8 @@ public final class DestroyerSnapshot {
         this.desX = desX;
         this.age = age;
         this.frozen = frozen;
+        this.tierTwo = tierTwo;
+        this.hidden = hidden;
     }
 
     /**
@@ -26,6 +30,23 @@ public final class DestroyerSnapshot {
      */
     public boolean isFrozen() {
         return frozen;
+    }
+    /**
+     * Menandai apakah destroyer yang difoto bertipe 2.
+     * @return true jika tipe 2
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public boolean isTierTwo() {
+        return tierTwo;
+    }
+
+    /**
+     * Menandai apakah destroyer yang difoto sedang bersembunyi di bunker.
+     * @return true jika tersembunyi
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public boolean isHidden() {
+        return hidden;
     }
 
     public double getX() {

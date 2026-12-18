@@ -6,6 +6,7 @@ public final class FieldSnapshot {
     private final FieldStatus status;
     private final boolean hasTree;
     private final int burnTicks;
+    private final boolean shielded;
 
     public FieldSnapshot(double x, double y, FieldStatus status, boolean hasTree, int burnTicks, boolean shielded){
         this.x = x;

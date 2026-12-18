@@ -1,6 +1,8 @@
 package model;
 
 public class Destroyer extends GameObject {
+    public static final int TIER_ONE = 1;
+    public static final int TIER_TWO = 2;
 
     private double speed;
     private double desX;
@@ -9,6 +11,9 @@ public class Destroyer extends GameObject {
     private Tree targetTree;
     private int igniteTicks;
     private int age;
+    private int tier = TIER_ONE;
+    private boolean converting;
+    private int hiddenTicks;
     private int frozenTicks;
 
     public Destroyer(double x, double y, double radius, double speed){
@@ -78,5 +83,67 @@ public class Destroyer extends GameObject {
      */
     public void setFrozenTicks(int frozenTicks){
         this.frozenTicks = frozenTicks;
+    }
+    /**
+     * Mengambil tingkat destroyer.
+     * @return TIER_ONE atau TIER_TWO
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public int getTier(){
+        return this.tier;
+    }
+
+    /**
+     * Mengubah tingkat destroyer.
+     * @param tier TIER_ONE atau TIER_TWO
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public void setTier(int tier){
+        this.tier = tier;
+    }
+
+    /**
+     * Menandai apakah destroyer sedang menjalani konversi ke tipe 2.
+     * @return true jika sedang konversi
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public boolean isConverting(){
+        return this.converting;
+    }
+
+    /**
+     * Mengubah status konversi destroyer.
+     * @param converting true untuk memulai konversi
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public void setConverting(boolean converting){
+        this.converting = converting;
+    }
+
+    /**
+     * Mengambil lama destroyer bersembunyi di bunker dalam tick.
+     * @return jumlah tick bersembunyi
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public int getHiddenTicks(){
+        return this.hiddenTicks;
+    }
+
+    /**
+     * Mengubah lama destroyer bersembunyi di bunker.
+     * @param hiddenTicks jumlah tick bersembunyi
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public void setHiddenTicks(int hiddenTicks){
+        this.hiddenTicks = hiddenTicks;
+    }
+
+    /**
+     * Menandai apakah destroyer sedang tersembunyi di bunker.
+     * @return true jika sedang konversi dan sudah tiba di bunker
+     * Kompleksitas: waktu O(1), memori O(1).
+     */
+    public boolean isHidden(){
+        return this.converting && this.hiddenTicks > 0;
     }
 }
