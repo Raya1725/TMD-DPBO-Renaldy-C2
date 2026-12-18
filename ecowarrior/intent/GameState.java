@@ -72,7 +72,7 @@ public class GameState {
         this.random = new Random();
         this.shop = null;
         this.shopWindowTicks = 0;
-        this.nextShopTick = this.random.nextInt(GameReducer.getShopWindowTicks() - GameReducer.getShopLifetimeTicks() + 1);
+        this.nextShopTick = this.random.nextInt(GameReducer.getShopWindowTicks() - GameReducer.getShopLifetimeTicks());
         this.burntCount = 0;
         generateTree();
     }

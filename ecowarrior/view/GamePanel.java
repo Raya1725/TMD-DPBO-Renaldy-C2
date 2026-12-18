@@ -77,6 +77,7 @@ public class GamePanel extends JPanel {
     private static final Color PROGRESS_BAR_BORDER_COLOR = Color.BLACK;
     private static final Color IGNITE_BAR_COLOR = Color.ORANGE;
     private static final Color EXTINGUISHED_BAR_COLOR = Color.CYAN;
+    private static final Color SHOP_BAR_COLOR = Color.yellow;
     private static final int HUD_TEXT_HEIGHT = 14;
 
     private final GameState currentState;
@@ -237,10 +238,13 @@ public class GamePanel extends JPanel {
         }
         double x = shopSnapshot.getX();
         double y = shopSnapshot.getY();
-        int left = (int) (x - SHOP_ICON_SIZE / 2.0);
-        int top = (int) (y - SHOP_ICON_SIZE / 2.0);
-        g.drawImage(shopImage, (int) (x - 24), (int) (y - 24), null);
-        drawProgressBar(g, x, top - );
+        int age = shopSnapshot.getAge();
+        int left = (int) (x - shopImage.getWidth() / 2.0);
+        int top = (int) (y - shopImage.getHeight() / 2.0);
+        g.drawImage(shopImage, left, top, null);
+        double sisa = 1.0 - age / (double) GameReducer.getShopLifetimeTicks();
+        double topY = top - PROGRESS_BAR_GAP - PROGRESS_BAR_HEIGHT;
+        drawProgressBar(g, x, topY, sisa, SHOP_BAR_COLOR);
     }
 
     private void setupMouse(){

@@ -28,7 +28,7 @@ public class GameReducer {
     private static final int SPAWN_PROTECTION_TICKS = 120;
     private static final int SHOP_WINDOW_TICKS = 3600;
     private static final int SHOP_LIFETIME_TICKS = 900;
-    private static final int SHOP_RADIUS = 20;
+    private static final int SHOP_RADIUS = 24;
 
     public GameState reduce(GameState currentState, GameIntent intent){
         if(currentState.getStatus() == GameStatus.GAME_OVER){
@@ -386,7 +386,7 @@ public class GameReducer {
     }
 
     private int rollShopTick(GameState currentState){
-        return currentState.getRandom().nextInt(SHOP_WINDOW_TICKS - SHOP_LIFETIME_TICKS + 1);
+        return currentState.getRandom().nextInt(SHOP_WINDOW_TICKS - SHOP_LIFETIME_TICKS);
     }
 
     public static int getIgniteDurationTick(){
