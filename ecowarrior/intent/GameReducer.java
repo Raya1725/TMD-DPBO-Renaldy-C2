@@ -3,6 +3,7 @@ package intent;
 import model.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 public class GameReducer {
     private static final int INTERVAL_SPAWN = 120;
@@ -25,6 +26,9 @@ public class GameReducer {
     private static final int IGNITE_DURATION_TICK = 120;
     private static final int EXTINGUISHED_DURATION_TICK = 90;
     private static final int SPAWN_PROTECTION_TICKS = 120;
+    private static final int SHOP_WINDOW_TICKS = 3600;
+    private static final int SHOP_LIFETIME_TICKS = 900;
+    private static final int SHOP_RADIUS = 20;
 
     public GameState reduce(GameState currentState, GameIntent intent){
         if(currentState.getStatus() == GameStatus.GAME_OVER){
@@ -48,6 +52,7 @@ public class GameReducer {
         moveDestroyers(currentState);
         updateField(currentState);
         checkGameOver(currentState);
+        updateShop(currentState);
         updateWarriors(currentState);
         moveBullets(currentState);
         sweepDeadObjects(currentState);
@@ -354,6 +359,36 @@ public class GameReducer {
         }
     }
 
+    private void updateShop(GameState currentState){
+        if(currentState.getShop() == null && currentState.getShopWindowTicks() == currentState.getNextShopTick()){
+            spawnShop(currentState);
+        }
+        else if(currentState.getShop() != null){
+            currentState.getShop().setAge(currentState.getShop().getAge() + 1);
+            if(currentState.getShop().getAge() >= SHOP_LIFETIME_TICKS){
+                currentState.getShop().setAlive(false);
+                currentState.setShop(null);
+            }
+        }
+        currentState.setShopWindowTicks(currentState.getShopWindowTicks() + 1);
+        if(currentState.getShopWindowTicks() >= SHOP_WINDOW_TICKS){
+            currentState.setShopWindowTicks(0);
+            currentState.setNextShopTick(rollShopTick(currentState));
+        }
+    }
+
+    private void spawnShop(GameState currentState){
+        ArrayList<Field> fields = currentState.getFields();
+        int index = currentState.getRandom().nextInt(fields.size());
+        Field field = fields.get(index);
+        Shop shop = new Shop(field.getX(), field.getY(), SHOP_RADIUS, index);
+        currentState.setShop(shop);
+    }
+
+    private int rollShopTick(GameState currentState){
+        return currentState.getRandom().nextInt(SHOP_WINDOW_TICKS - SHOP_LIFETIME_TICKS + 1);
+    }
+
     public static int getIgniteDurationTick(){
         return IGNITE_DURATION_TICK;
     }
@@ -367,5 +402,13 @@ public class GameReducer {
     }
     public static int getSpawnProtectionTicks(){
         return SPAWN_PROTECTION_TICKS;
+    }
+
+    public static int getShopLifetimeTicks() {
+        return SHOP_LIFETIME_TICKS;
+    }
+
+    public static int getShopWindowTicks() {
+        return SHOP_WINDOW_TICKS;
     }
 }

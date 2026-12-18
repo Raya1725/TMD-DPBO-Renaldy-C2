@@ -79,6 +79,8 @@ public class GamePanel extends JPanel {
     private static final Color EXTINGUISHED_BAR_COLOR = Color.CYAN;
     private static final int HUD_TEXT_HEIGHT = 14;
 
+    private static final int SHOP_ICON_SIZE = 36;
+
     private final GameState currentState;
     private final Object lock;
     private final BufferedImage grassHealthyImage;
@@ -96,6 +98,7 @@ public class GamePanel extends JPanel {
     private List<EcowarriorSnapshot> ecowarriorSnapshots;
     private List<BulletSnapshot> bulletSnapshots;
     private List<TreeSnapshot> treeSnapshots;
+    private ShopSnapshot shopSnapshot;
     private final BitMapFont font;
 
     public GamePanel(GameState currentState, Object lock, Consumer<GameIntent> intentSender, BitMapFont font){
@@ -125,6 +128,7 @@ public class GamePanel extends JPanel {
             refreshSnapshot();
             drawFields(g);
             drawTrees(g);
+            drawShop(g);
             drawBunkers(g);
             drawUnit(g);
             drawBars(g);
@@ -225,6 +229,23 @@ public class GamePanel extends JPanel {
         this.font.drawText(grap, "Fire " + currentState.getFireExtinguished(), HUD_X, HUD_Y_START + HUD_LINE_HEIGHT, HUD_TEXT_HEIGHT);
         this.font.drawText(grap, "Achievement " + currentState.getAchievement(), HUD_X, HUD_Y_START + (2 * HUD_LINE_HEIGHT), HUD_TEXT_HEIGHT);
         grap.dispose();
+    }
+
+    private void drawShop(Graphics g){
+        if(this.shopSnapshot == null){
+            return;
+        }
+        double x = shopSnapshot.getX();
+        double y = shopSnapshot.getY();
+        int age = shopSnapshot.getAge();
+        int left = (int) (x - SHOP_ICON_SIZE / 2.0);
+        int top = (int) (y - SHOP_ICON_SIZE / 2.0);
+        g.setColor(Color.YELLOW);
+        g.fillRect(left, top, SHOP_ICON_SIZE, SHOP_ICON_SIZE);
+        g.setColor(Color.GREEN);
+        g.drawRect(left, top, SHOP_ICON_SIZE, SHOP_ICON_SIZE);
+        Graphics2D g2 = (Graphics2D) g.create();
+        this.font.drawText(g2, "SHOP", HUD_X, HUD_Y_START, HUD_TEXT_HEIGHT);
     }
 
     private void setupMouse(){
@@ -468,5 +489,6 @@ public class GamePanel extends JPanel {
         this.ecowarriorSnapshots = currentState.snapshotEcowarrior();
         this.fieldSnapshots = currentState.snapshotField();
         this.treeSnapshots = currentState.snapshotTree();
+        this.shopSnapshot = currentState.snapshotShop();
     }
 }

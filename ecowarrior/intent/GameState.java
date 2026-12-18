@@ -42,6 +42,9 @@ public class GameState {
     private final ArrayList<Tree> trees;
     private int totalEarned;
     private int spent;
+    private Shop shop;
+    private int shopWindowTicks;
+    private int nextShopTick;
 
     public GameState(){
         this.ecoWarriors = new ArrayList<>();
@@ -67,6 +70,9 @@ public class GameState {
         this.spawnEco = 0;
         this.spawnDestroyer = 0;
         this.random = new Random();
+        this.shop = null;
+        this.shopWindowTicks = 0;
+        this.nextShopTick = this.random.nextInt(GameReducer.getShopWindowTicks() - GameReducer.getShopLifetimeTicks() + 1);
         this.burntCount = 0;
         generateTree();
     }
@@ -244,6 +250,26 @@ public class GameState {
         return TREE_VARIANT_COUNT;
     }
 
+    public Shop getShop(){
+        return this.shop;
+    }
+
+    public int getShopWindowTicks() {
+        return shopWindowTicks;
+    }
+
+    public void setShopWindowTicks(int shopWindowTicks) {
+        this.shopWindowTicks = shopWindowTicks;
+    }
+
+    public int getNextShopTick(){
+        return this.nextShopTick;
+    }
+
+    public void setNextShopTick(int nextShopTick) {
+        this.nextShopTick = nextShopTick;
+    }
+
     public int getTotalEarned() {
         return this.totalEarned;
     }
@@ -255,6 +281,9 @@ public class GameState {
     }
     public void setSpent(int spent){
         this.spent = spent;
+    }
+    public void setShop(Shop shop){
+        this.shop = shop;
     }
 
     public ArrayList<DestroyerSnapshot> snapshotDestroyer(){
@@ -271,6 +300,15 @@ public class GameState {
             data.add(new FieldSnapshot(f.getX(), f.getY(), FieldStatus.valueOf(f.getState().name()), f.getHasTree(), f.getBurnTicks()));
         }
         return data;
+    }
+
+    public ShopSnapshot snapshotShop(){
+        if(this.shop == null){
+            return null;
+        }
+        else{
+            return new ShopSnapshot(this.shop.getX(), this.shop.getY(), this.shop.getRadius(), this.shop.getAge());
+        }
     }
 
     public ArrayList<EcowarriorSnapshot> snapshotEcowarrior(){
