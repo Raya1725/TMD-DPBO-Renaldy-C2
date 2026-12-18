@@ -159,7 +159,7 @@ public class StartMenu extends JFrame {
         playButton.addActionListener(e -> onPlay());
         quitButton.addActionListener(e -> System.exit(0));
         optionButton.addActionListener(e -> new OptionDialog(this, audio, pixelFont).setVisible(true));
-        creditButton.addActionListener(e -> new CreditDialog(this, pixelFont).setVisible(true));
+        creditButton.addActionListener(e -> new CreditDialog(this, font, pixelFont).setVisible(true));
     }
 
     private void dispatch(TachievementIntent intent) {

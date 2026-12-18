@@ -17,9 +17,9 @@ import java.nio.file.Path;
 public class Main {
 
     public static void main(String[] args) throws IOException, FontFormatException {
-        Font pixelFont = GameTheme.loadPixelFont(Path.of(GameTheme.FONT_RETRO_PIXEL_MONO), 16f);
         System.setProperty("awt.useSystemAAFontSettings", "off");
         System.setProperty("swing.aatext", "false");
+        Font pixelFont = GameTheme.loadPixelFont(Path.of(GameTheme.FONT_RETRO_PIXEL_MONO), 16f);
         AudioPlayer audio = new AudioPlayer("assets/backsound.wav");
         BitMapFont font = new BitMapFont();
         SwingUtilities.invokeLater(() -> {

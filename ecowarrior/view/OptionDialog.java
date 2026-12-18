@@ -13,8 +13,8 @@ public class OptionDialog extends JDialog{
     private Font pixelFont;
 
     public OptionDialog(JFrame owner, AudioPlayer audio, Font pixelFont){
-        this.pixelFont = pixelFont;
         super(owner, "Option", true);
+        this.pixelFont = pixelFont;
         JSlider slider = new JSlider(SLIDER_MIN, SLIDER_MAX, audio.getVolume());
         JLabel valueLabel = new JLabel("Volume: " + audio.getVolume());
         slider.addChangeListener(e -> {
