@@ -33,6 +33,11 @@ public class GameReducer {
     private static final double SEED_CHANCE = 0.7;
     private static final int OFFER_SIZE = 3;
     private static final int PRICE_STEP = 10;
+    private static final int TICKS_PER_SECOND = 60;
+    private static final int BUFF_DURATION_TICKS = 30 * TICKS_PER_SECOND;
+    private static final double SPEED_SHOES_MULTIPLIER = 1.5;
+    private static final int HOSE_EXTINGUISHED_TICKS = 45;
+    private static final int MAX_ECO_CAP = 8;
 
     public GameState reduce(GameState currentState, GameIntent intent){
         if(currentState.getStatus() == GameStatus.GAME_OVER){
@@ -56,6 +61,7 @@ public class GameReducer {
     }
 
     private void tick(GameState currentState){
+        updateBuffs(currentState);
         spawnUnit(currentState);
         moveDestroyers(currentState);
         updateField(currentState);
@@ -87,8 +93,15 @@ public class GameReducer {
         }
     }
 
+    private double warriorSpeed(GameState currentState, EcoWarrior w){
+        if(currentState.getSpeedBuffTicks() > 0){
+            return w.getSpeed() * SPEED_SHOES_MULTIPLIER;
+        }
+        return w.getSpeed();
+    }
+
     private void spawnUnit(GameState currentState){
-        if(currentState.getEcoWarriors().size() < MAX_SPAWN){
+        if(currentState.getEcoWarriors().size() < currentState.getEcoCap()){
             currentState.setSpawnEco(currentState.getSpawnEco() + 1);
             if(currentState.getSpawnEco() == INTERVAL_SPAWN){
                 currentState.getEcoWarriors().add(new EcoWarrior(GameState.getPosXEco(), GameState.getPosYEco(), ECO_RADIUS, ECO_SPEED));
@@ -104,6 +117,11 @@ public class GameReducer {
                 currentState.setSpawnDestroyer(0);
             }
         }
+    }
+
+    private void updateBuffs(GameState currentState){
+        currentState.setSpeedBuffTicks(Math.max(0, currentState.getSpeedBuffTicks() - 1));
+        currentState.setHoseBuffTicks(Math.max(0, currentState.getHoseBuffTicks() - 1));
     }
 
     private void moveDestroyers(GameState currentState){
@@ -182,8 +200,25 @@ public class GameReducer {
         if(currentState.getAchievement() < price){
             return;
         }
+        if(item == ItemType.EXTRA_WARRIOR && currentState.getEcoCap() >= MAX_ECO_CAP){
+            return;
+        }
         currentState.setSpent(currentState.getSpent() + price);
         currentState.getPrices().put(item, price + PRICE_STEP);
+        countAchievement(currentState);
+        applyItem(currentState, item);
+    }
+
+    private void applyItem(GameState currentState, ItemType item){
+        switch (item){
+            case SPEED_SHOES -> currentState.setSpeedBuffTicks(currentState.getSpeedBuffTicks() + BUFF_DURATION_TICKS);
+            case HOSE -> currentState.setHoseBuffTicks(currentState.getHoseBuffTicks() + BUFF_DURATION_TICKS);
+            case EXTRA_WARRIOR -> {
+                    currentState.setEcoCap(currentState.getEcoCap() + 1);
+                    currentState.getEcoWarriors().add(new EcoWarrior(GameState.getPosXEco(), GameState.getPosYEco(), ECO_RADIUS, ECO_SPEED));
+            }
+            default ->{}
+        }
     }
 
     private void burnTree(GameState currentState, Destroyer destroyer, Tree tree){
@@ -269,10 +304,8 @@ public class GameReducer {
             offer.add(ItemType.SEED);
             count -= 1;
         }
-        else{
-            for(int i = 0; i < count; i++){
-                offer.add(pool.get(i));
-            }
+        for(int i = 0; i < count; i++){
+            offer.add(pool.get(i));
         }
         return offer;
     }
@@ -290,6 +323,13 @@ public class GameReducer {
         }
     }
 
+    private int extinguishedDuration(GameState currentState){
+        if(currentState.getHoseBuffTicks() > 0){
+            return HOSE_EXTINGUISHED_TICKS;
+        }
+        return EXTINGUISHED_DURATION_TICK;
+    }
+
     private void updateWarrior(EcoWarrior w, GameState currentState){
         if(w.getCooldown() > 0){
             w.setCooldown(w.getCooldown() - 1);
@@ -303,7 +343,7 @@ public class GameReducer {
             return;
         }
         if(w.distanceTo(t.getX(), t.getY()) > SHOOT_RANGE){
-            w.moveToward(t.getX(), t.getY(), w.getSpeed());
+            w.moveToward(t.getX(), t.getY(), warriorSpeed(currentState, w));
             return;
         }
         if(t instanceof Field){
@@ -430,7 +470,7 @@ public class GameReducer {
 
     private void progressExtinguished(GameState currentState, EcoWarrior warrior, Field field){
         warrior.setExtinguishedTicks(warrior.getExtinguishedTicks() + 1);
-        if(warrior.getExtinguishedTicks() >= EXTINGUISHED_DURATION_TICK){
+        if(warrior.getExtinguishedTicks() >= extinguishedDuration(currentState)){
             applyHit(currentState, field);
             clearTarget(warrior);
         }
@@ -487,5 +527,21 @@ public class GameReducer {
 
     public static int getShopWindowTicks() {
         return SHOP_WINDOW_TICKS;
+    }
+
+    public static int getMaxSpawn() {
+        return MAX_SPAWN;
+    }
+
+    public static int getMaxEcoCap() {
+        return MAX_ECO_CAP;
+    }
+
+    public static int getTicksPerSecond() {
+        return TICKS_PER_SECOND;
+    }
+
+    public static int getHoseExtinguishedTicks() {
+        return HOSE_EXTINGUISHED_TICKS;
     }
 }

@@ -229,6 +229,11 @@ public class GamePanel extends JPanel {
         this.font.drawText(grap, "Destroyer " + currentState.getDestroyerDefeated(), HUD_X, HUD_Y_START, HUD_TEXT_HEIGHT);
         this.font.drawText(grap, "Fire " + currentState.getFireExtinguished(), HUD_X, HUD_Y_START + HUD_LINE_HEIGHT, HUD_TEXT_HEIGHT);
         this.font.drawText(grap, "Achievement " + currentState.getAchievement(), HUD_X, HUD_Y_START + (2 * HUD_LINE_HEIGHT), HUD_TEXT_HEIGHT);
+        int line = 3;
+        if(currentState.getSpeedBuffTicks() > 0){
+            this.font.drawText(grap, "Sepatu " + currentState.getSpeedBuffTicks() / GameReducer.getTicksPerSecond(), HUD_X, HUD_Y_START + (line * HUD_LINE_HEIGHT), HUD_TEXT_HEIGHT);
+            line++;
+        }
         grap.dispose();
     }
 
@@ -477,7 +482,7 @@ public class GamePanel extends JPanel {
         if(w.getExtinguishedTicks() == 0){
             return;
         }
-        double progress = Math.min(1.0, (double) w.getExtinguishedTicks() / GameReducer.getExtinguishedDurationTick());
+        double progress = Math.min(1.0, (double) w.getExtinguishedTicks() / w.getActionDuration());
         double topY = w.getY() - spriteHalfHeight(warriorImageFor(w), w.getRadius()) - PROGRESS_BAR_GAP - PROGRESS_BAR_HEIGHT;
         drawProgressBar(g, w.getX(), topY, progress, EXTINGUISHED_BAR_COLOR);
     }

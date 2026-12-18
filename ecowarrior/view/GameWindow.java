@@ -93,16 +93,18 @@ public class GameWindow extends JFrame {
      }
 
      private void checkShopOpen(){
+          boolean perluBuka = false;
           synchronized (lock){
-          boolean perluBuka = state.getStatus() == GameStatus.PAUSED && !shopDialogOpen;
+          perluBuka = state.getStatus() == GameStatus.PAUSED && !shopDialogOpen;
                if(perluBuka){
                     shopDialogOpen = true;
                }
           }
-          boolean perluBuka = state.getStatus() == GameStatus.PAUSED && !shopDialogOpen;
           if(perluBuka){
                SwingUtilities.invokeLater(() ->{
-                    JOptionPane.showMessageDialog(this, "Toko");
+                    new ShopDialog(this, font, () -> {
+                         synchronized(lock){return state.snapshotOffer(); } }, () -> {
+                         synchronized(lock){ return state.getAchievement(); } }, this::dispatch).setVisible(true);
                     dispatch(new GameIntent(GameIntentType.CLOSE_SHOP));
                     shopDialogOpen = false;
                });

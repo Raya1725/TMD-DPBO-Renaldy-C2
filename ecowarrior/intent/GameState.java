@@ -43,6 +43,9 @@ public class GameState {
     private int nextShopTick;
     private final EnumMap<ItemType, Integer> prices;
     private final ArrayList<ItemType> shopOffer;
+    private int speedBuffTicks;
+    private int hoseBuffTicks;
+    private int ecoCap;
 
     public GameState(){
         this.ecoWarriors = new ArrayList<>();
@@ -55,6 +58,7 @@ public class GameState {
         this.achievement = 0;
         this.totalEarned = 0;
         this.spent = 0;
+        this.ecoCap = GameReducer.getMaxEcoCap();
         for(int baris = 0; baris < ROWS; baris++){
             for(int col = 0; col < COLS; col++){
                 double x = col * CELL_SIZE + CELL_SIZE / 2;
@@ -253,6 +257,32 @@ public class GameState {
         return TREE_VARIANT_COUNT;
     }
 
+
+
+    public int getEcoCap() {
+        return ecoCap;
+    }
+
+    public void setEcoCap(int ecoCap) {
+        this.ecoCap = ecoCap;
+    }
+
+    public int getHoseBuffTicks() {
+        return hoseBuffTicks;
+    }
+
+    public void setHoseBuffTicks(int hoseBuffTicks) {
+        this.hoseBuffTicks = hoseBuffTicks;
+    }
+
+    public int getSpeedBuffTicks() {
+        return speedBuffTicks;
+    }
+
+    public void setSpeedBuffTicks(int speedBuffTicks) {
+        this.speedBuffTicks = speedBuffTicks;
+    }
+
     public EnumMap<ItemType, Integer> getPrices() {
         return prices;
     }
@@ -322,15 +352,22 @@ public class GameState {
         }
     }
 
+    private int actionDuration(){
+        if(hoseBuffTicks > 0){
+            return GameReducer.getHoseExtinguishedTicks();
+        }
+        return GameReducer.getExtinguishedDurationTick();
+    }
+
     public ArrayList<EcowarriorSnapshot> snapshotEcowarrior(){
         ArrayList<EcowarriorSnapshot> data = new ArrayList<>();
         for(EcoWarrior w : ecoWarriors){
         GameObject target = w.getTarget();
             if(target != null){
-                data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), true, target.getX()));
+                data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), true, target.getX(), actionDuration()));
             }
             else{
-                data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), false, HAS_NO_TARGET));
+                data.add(new EcowarriorSnapshot(w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(), false, HAS_NO_TARGET, actionDuration()));
             }
         }
         return data;
@@ -339,7 +376,7 @@ public class GameState {
     public ArrayList<OfferSnapshot> snapshotOffer(){
         ArrayList<OfferSnapshot> data = new ArrayList<>();
         for(ItemType t : shopOffer){
-            data.add(new OfferSnapshot(t, prices.get(t), achievement >= prices.get(t)));
+            data.add(new OfferSnapshot(t, prices.get(t), achievement >= prices.get(t) && !(t == ItemType.EXTRA_WARRIOR && ecoCap >= GameReducer.getMaxEcoCap())));
         }
         return data;
     }

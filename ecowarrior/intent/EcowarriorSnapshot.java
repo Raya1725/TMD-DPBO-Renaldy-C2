@@ -8,8 +8,9 @@ public final class EcowarriorSnapshot {
     private final int extinguishedTicks;
     private final boolean hasTarget;
     private final double targetX;
+    private int actionDuration;
 
-    public EcowarriorSnapshot(double x, double y, double radius, int cooldown, int extinguishedTicks, boolean hasTarget, double targetX){
+    public EcowarriorSnapshot(double x, double y, double radius, int cooldown, int extinguishedTicks, boolean hasTarget, double targetX, int actionDuration){
         this.x = x;
         this.y = y;
         this.radius = radius;
@@ -17,6 +18,7 @@ public final class EcowarriorSnapshot {
         this.extinguishedTicks = extinguishedTicks;
         this.hasTarget = hasTarget;
         this.targetX = targetX;
+        this.actionDuration = actionDuration;
     }
 
     public double getX() {
@@ -45,5 +47,13 @@ public final class EcowarriorSnapshot {
 
     public double getTargetX() {
         return targetX;
+    }
+
+    public int getActionDuration() {
+        return actionDuration;
+    }
+
+    public void setActionDuration(int actionDuration) {
+        this.actionDuration = actionDuration;
     }
 }
