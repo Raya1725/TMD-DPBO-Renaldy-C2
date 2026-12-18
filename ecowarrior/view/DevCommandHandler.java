@@ -1,85 +1,85 @@
 package view;
 
 /**
- * Contract for handling developer mode actions dispatched from {@link DevPanel}.
+ * Kontrak callback untuk menangani seluruh aksi mode pengembang yang dipicu dari {@link DevPanel}.
  *
- * <p>Decouples the dev UI from {@code GameReducer} and {@code GamePanel} so
- * commands can be routed cleanly through the existing intent architecture.
+ * <p>Antarmuka ini memisahkan tampilan panel dev dari {@code GameReducer} dan {@code GamePanel}
+ * sehingga setiap perintah dapat diteruskan secara rapi melalui arsitektur intent yang sudah ada.
  */
 public interface DevCommandHandler {
 
     /**
-     * Adds achievement points to the current game session.
+     * Menambahkan poin achievement pada sesi permainan yang sedang aktif.
      *
-     * @param amount positive number of points to add
+     * @param amount jumlah poin positif yang ingin ditambahkan
      */
     void onAddAchievement(int amount);
 
     /**
-     * Grants a shop item for free by its identifier.
+     * Memberikan item toko secara gratis berdasarkan nama identifikasinya.
      *
-     * @param itemName non-blank item identifier matching {@code ItemType}
+     * @param itemName nama item non-kosong yang cocok dengan enum {@code ItemType}
      */
     void onGrantFreeItem(String itemName);
 
-    /** Forces the in-game shop to appear immediately. */
+    /** Memaksa toko dalam permainan muncul seketika di peta. */
     void onSpawnShopNow();
 
     /**
-     * Adjusts seed stock by a given delta.
+     * Mengubah jumlah stok bibit pohon sebesar nilai delta tertentu.
      *
-     * @param delta positive or negative stock change
+     * @param delta perubahan stok (positif untuk menambah, negatif untuk mengurangi)
      */
     void onAddSeedStock(int delta);
 
     /**
-     * Adjusts shield stock by a given delta.
+     * Mengubah jumlah stok pelindung pohon sebesar nilai delta tertentu.
      *
-     * @param delta positive or negative stock change
+     * @param delta perubahan stok (positif untuk menambah, negatif untuk mengurangi)
      */
     void onAddShieldStock(int delta);
 
-    /** Activates both Speed Shoes and Hose buffs simultaneously. */
+    /** Mengaktifkan buff Sepatu (kecepatan) dan Selang (pemadaman cepat) secara bersamaan. */
     void onActivateShoesAndHoseBuffs();
 
     /**
-     * Promotes destroyers to Type 2.
+     * Menaikkan tingkat destroyer aktif menjadi Tipe 2.
      *
-     * @param promoteAll {@code true} to promote all active destroyers,
-     *                   {@code false} to promote one destroyer per click
+     * @param promoteAll {@code true} untuk mempromosikan seluruh destroyer aktif,
+     *                   {@code false} untuk mempromosikan satu destroyer saja per klik
      */
     void onForceDestroyerTypeTwo(boolean promoteAll);
 
     /**
-     * Adjusts the number of active destroyers.
+     * Menambah atau mengurangi jumlah destroyer yang aktif di arena.
      *
-     * @param delta positive to spawn, negative to remove
+     * @param delta bernilai positif untuk memunculkan, negatif untuk menghapus
      */
     void onAdjustDestroyerCount(int delta);
 
     /**
-     * Adjusts the number of active warriors.
+     * Menambah atau mengurangi jumlah eco warrior yang aktif di arena.
      *
-     * @param delta positive to spawn, negative to remove
+     * @param delta bernilai positif untuk memunculkan, negatif untuk menghapus
      */
     void onAdjustWarriorCount(int delta);
 
-    /** Eliminates all currently active destroyers. */
+    /** Mengeliminasi seluruh destroyer yang sedang aktif di peta. */
     void onKillAllDestroyers();
 
     /**
-     * Sets the burn state for every field on the map.
+     * Mengatur status terbakar untuk seluruh petak lahan di peta.
      *
-     * @param burn {@code true} to ignite all fields, {@code false} to extinguish all
+     * @param burn {@code true} untuk membakar semua petak sehat, {@code false} untuk memadamkan semua api
      */
     void onSetAllFieldsBurnState(boolean burn);
 
-    /** Freezes all active destroyers. */
+    /** Membekukan seluruh destroyer yang sedang aktif. */
     void onFreezeDestroyers();
 
-    /** Toggles the game pause state. */
+    /** Menjeda atau melanjutkan simulasi tick permainan (pause/resume dev). */
     void onTogglePause();
 
-    /** Forces the current game session into the Game Over state. */
+    /** Memaksa sesi permainan langsung berpindah ke kondisi Game Over. */
     void onForceGameOver();
 }

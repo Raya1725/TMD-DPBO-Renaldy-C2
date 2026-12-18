@@ -12,12 +12,21 @@ import java.util.List;
 import java.util.function.Consumer;
 import javax.swing.*;
 
+/**
+ * Kanvas utama permainan EcoWarrior yang bertanggung jawab merender seluruh dunia gim,
+ * menangani input klik mouse dan pintasan keyboard, serta menghubungkan {@link DevPanel}.
+ *
+ * <p>Seluruh perubahan status gim tidak dilakukan langsung di kelas ini, melainkan dikirim
+ * sebagai {@link GameIntent} melalui {@code intentSender} agar alur data tetap searah.
+ */
 public class GamePanel extends JPanel {
     private static final int BUNKER_SIZE = 40;
     private static final int HUD_X = 10;
     private static final int HUD_Y_START = 520;
     private static final int HUD_LINE_HEIGHT = 26;
     private final Consumer<GameIntent> intentSender;
+
+    // Konstanta aset dan durasi frame animasi Destroyer (Tipe 1 dan Tipe 2).
     private static final String DESTROYER_WALK_PATH_PREFIX = "assets/Destroyer/demon_walk_";
     private static final String DESTROYER_BURN_PATH_PREFIX = "assets/Destroyer/demon_burn_";
     private static final String DESTROYER_TWO_WALK_PATH_PREFIX = "assets/Destroyer/demon2_walk_";
@@ -27,12 +36,14 @@ public class GamePanel extends JPanel {
     private static final int DESTROYER_BURN_FRAME_COUNT = 3;
     private static final int DESTROYER_WALK_FRAME_MS = 100;
 
+    // Konstanta aset petak tanah dan animasi kobaran api.
     private static final String GRASS_HEALTHY_PATH = "assets/GrassTile/grass_healthy.png";
     private static final String GRASS_BURNT_PATH = "assets/GrassTile/grass_burnt.png";
     private static final String FIRE_PATH_PREFIX = "assets/Fire/fire_";
     private static final String PATH_SUFFIX = ".png";
     private static final int FIRE_FRAME_COUNT = 8;
     private static final int FIRE_FRAME_DURATION_MS = 100;
+    // Offset fase membuat kobaran api pada tiap petak tidak berkedip serempak secara kaku.
     private static final int FIRE_PHASE_STEP = 2;
     private static final int TILE_PHASE_STEP = 3;
     private static final double FIRE_SIZE_RATIO = 0.42;
@@ -44,6 +55,7 @@ public class GamePanel extends JPanel {
             {30, 40}
     };
 
+    // Konstanta aset dan kecepatan animasi EcoWarrior.
     private static final String WARRIOR_IDLE_PATH_PREFIX = "assets/EcoWarrior/warrior_idle_";
     private static final String WARRIOR_RUN_PATH_PREFIX = "assets/EcoWarrior/warrior_run_";
     private static final String WARRIOR_ATTACK_PATH_PREFIX = "assets/EcoWarrior/warrior_attack_";
@@ -52,11 +64,13 @@ public class GamePanel extends JPanel {
     private static final int WARRIOR_IDLE_FRAME_MS = 200;
     private static final int WARRIOR_RUN_FRAME_MS = 120;
     private static final int WARRIOR_ATTACK_FRAME_MS = 80;
+    // Arah hadap default mengarah ke kiri karena bunker EcoWarrior berada di pojok kanan bawah.
     private static final boolean WARRIOR_FACES_LEFT_BY_DEFAULT = true;
 
     private static final Color BURNING_FALLBACK_COLOR = new Color(255, 60, 0, 140);
     private static final Color GRID_COLOR = new Color(0, 0, 0, 60);
 
+    // Konstanta aset pohon dan rasio sebaran titik api pada tajuk pohon.
     private static final String TREE_HEALTHY_PATH_PREFIX = "assets/tree/tree_healthy_";
     private static final String TREE_BURNT_PATH_PREFIX = "assets/tree/tree_burnt_";
     private static final int TREE_START_INDEX = 1;
@@ -69,6 +83,8 @@ public class GamePanel extends JPanel {
             {0.45, 0.08},
             {0.27, 0.0}
     };
+
+    // Konstanta dimensi dan warna bilah progres (pembakaran, pemadaman, toko, dan HP).
     private static final int PROGRESS_BAR_WIDTH = 36;
     private static final int PROGRESS_BAR_HEIGHT = 5;
     private static final int PROGRESS_BAR_GAP = 3;
@@ -86,6 +102,8 @@ public class GamePanel extends JPanel {
     private static final int DESTROYER_ATTACK_FRAME_MS = 80;
     private static final Color DESTROYER_HP_BAR_COLOR = Color.RED;
     private static final Color WARRIOR_HP_BAR_COLOR = Color.GREEN;
+
+    // Konstanta pintasan mode pengembang (F1 untuk panel dev, F2 untuk tambah achievement cepat).
     private static final String ACTION_TOGGLE_DEV = "toggleDevPanel";
     private static final String ACTION_QUICK_ACHIEVEMENT = "quickAchievement";
     private static final int QUICK_ACHIEVEMENT_AMOUNT = 100;
@@ -120,6 +138,18 @@ public class GamePanel extends JPanel {
     private ShopSnapshot shopSnapshot;
     private final BitMapFont font;
 
+    /**
+     * Membuat panel permainan, memuat seluruh sprite ke memori di awal agar frame rate stabil,
+     * serta mendaftarkan pendengar mouse dan pintasan keyboard.
+     *
+     * <p>Kompleksitas Waktu: O(A), dengan A adalah total ukuran piksel seluruh aset gambar yang dimuat.
+     * Kompleksitas Memori: O(A) untuk menyimpan cache seluruh frame sprite di memori.
+     *
+     * @param currentState status permainan bersama yang dibaca saat proses render
+     * @param lock         objek sinkronisasi bersama antara thread game loop dan Swing EDT
+     * @param intentSender pengirim aksi pemain dan dev ke reducer
+     * @param font         font bitmap untuk menggambar teks HUD
+     */
     public GamePanel(GameState currentState, Object lock, Consumer<GameIntent> intentSender, BitMapFont font) {
         this.currentState = currentState;
         this.lock = lock;
@@ -150,9 +180,9 @@ public class GamePanel extends JPanel {
     }
 
     /**
-     * Disposes the floating developer panel if it has been created.
+     * Menutup dan membebaskan sumber daya jendela {@link DevPanel} jika sedang dibuat.
      *
-     * Time Complexity: O(1). Space Complexity: O(1).
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
      */
     public void closeDevPanel() {
         if (devPanel == null) {
@@ -162,11 +192,23 @@ public class GamePanel extends JPanel {
         devPanel = null;
     }
 
+    /**
+     * Merender satu frame permainan secara berlapis dari latar belakang hingga HUD.
+     *
+     * <p>Pengambilan snapshot dan penggambaran berada di dalam blok {@code synchronized (lock)}
+     * agar tidak terjadi kondisi balap (race condition) dengan thread pembaruan game loop.
+     *
+     * <p>Kompleksitas Waktu: O(F + T + D + W + B), sesuai jumlah petak, pohon, destroyer, warrior, dan peluru.
+     * Kompleksitas Memori: O(F + T + D + W + B) untuk daftar snapshot pada frame berjalan.
+     *
+     * @param g konteks grafis milik Swing
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         synchronized (lock) {
             refreshSnapshot();
+            // Urutan lapisan disusun dari bawah ke atas: tanah -> pohon -> perisai -> toko -> bunker -> unit -> bar -> HUD.
             drawFields(g);
             drawTrees(g);
             drawShields(g);
@@ -184,6 +226,7 @@ public class GamePanel extends JPanel {
         }
     }
 
+    // Warna cadangan jika aset gambar rumput gagal dimuat.
     private Color fieldColor(FieldStatus status) {
         switch (status) {
             case BURNING:
@@ -249,6 +292,7 @@ public class GamePanel extends JPanel {
         g.drawRect(barX, barY, PROGRESS_BAR_WIDTH - 1, PROGRESS_BAR_HEIGHT - 1);
     }
 
+    // Pakai tinggi sprite aktual jika tersedia agar posisi bar selalu pas di atas/bawah karakter.
     private double spriteHalfHeight(BufferedImage image, double radius) {
         if (image == null) {
             return radius;
@@ -270,6 +314,7 @@ public class GamePanel extends JPanel {
         this.font.drawText(grap, "Destroyer " + currentState.getDestroyerDefeated(), HUD_X, HUD_Y_START, HUD_TEXT_HEIGHT);
         this.font.drawText(grap, "Fire " + currentState.getFireExtinguished(), HUD_X, HUD_Y_START + HUD_LINE_HEIGHT, HUD_TEXT_HEIGHT);
         this.font.drawText(grap, "Achievement " + currentState.getAchievement(), HUD_X, HUD_Y_START + (2 * HUD_LINE_HEIGHT), HUD_TEXT_HEIGHT);
+        // Baris indikator buff dan stok hanya ditampilkan ketika sedang aktif agar HUD tetap bersih.
         int line = 3;
         if (currentState.getSpeedBuffTicks() > 0) {
             this.font.drawText(grap, "Sepatu " + currentState.getSpeedBuffTicks() / GameReducer.getTicksPerSecond(), HUD_X, HUD_Y_START + (line * HUD_LINE_HEIGHT), HUD_TEXT_HEIGHT);
@@ -299,6 +344,7 @@ public class GamePanel extends JPanel {
         int left = (int) (x - shopImage.getWidth() / 2.0);
         int top = (int) (y - shopImage.getHeight() / 2.0);
         g.drawImage(shopImage, left, top, null);
+        // Bar kuning menyusut seiring waktu untuk menunjukkan sisa durasi toko sebelum menghilang.
         double sisa = 1.0 - age / (double) GameReducer.getShopLifetimeTicks();
         double topY = top - PROGRESS_BAR_GAP - PROGRESS_BAR_HEIGHT;
         drawProgressBar(g, x, topY, sisa, SHOP_BAR_COLOR);
@@ -314,6 +360,7 @@ public class GamePanel extends JPanel {
         });
     }
 
+    // Key bindings (WHEN_IN_FOCUSED_WINDOW) lebih andal daripada KeyListener karena tidak rentan kehilangan fokus.
     private void setupKeyboard() {
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0), "stop");
         getActionMap().put("stop", new AbstractAction() {
@@ -346,6 +393,7 @@ public class GamePanel extends JPanel {
             Frame ownerFrame = (ownerWindow instanceof Frame) ? (Frame) ownerWindow : null;
             devPanel = new DevPanel(ownerFrame, createDevCommandHandler());
         }
+        // Tandai sesi segera saat panel dev dibuka agar skor tidak masuk ke leaderboard.
         intentSender.accept(new GameIntent(GameIntentType.DEV_MARK_USED));
         devPanel.toggleVisibility();
     }
@@ -427,6 +475,7 @@ public class GamePanel extends JPanel {
         };
     }
 
+    // Jika salah satu frame gagal dimuat, kembalikan null agar caller beralih ke bentuk fallback secara utuh.
     private BufferedImage[] loadFrame(String pathPrefix, int frameCount, int startIndex) {
         BufferedImage[] frame = new BufferedImage[frameCount];
         for (int i = 0; i < frameCount; i++) {
@@ -460,6 +509,7 @@ public class GamePanel extends JPanel {
         return Math.min(1.0, (double) f.getBurnTicks() / GameReducer.getBurnDurationTicks());
     }
 
+    // Mengubah transparansi sementara lalu mengembalikan composite awal agar tidak memengaruhi gambar berikutnya.
     private void drawWithAlpha(Graphics g, BufferedImage image, int x, int y, float alpha) {
         Graphics2D g2 = (Graphics2D) g;
         Composite old = g2.getComposite();
@@ -513,6 +563,7 @@ public class GamePanel extends JPanel {
             g.drawImage(healthy, x, y, null);
         } else if (f.getStatus() == FieldStatus.BURNING) {
             g.drawImage(healthy, x, y, null);
+            // Transisi visual pohon hangus dibuat bertahap sesuai progres pembakaran petak.
             drawWithAlpha(g, burnt, x, y, (float) burnProgress(f));
             int[][] offsets = scaledOffsets(TREE_FLAME_OFFSETS, healthy.getWidth(), healthy.getHeight());
             drawFlameSet(g, offsets, flameCountFor(f), x, y, (int) (healthy.getWidth() * TREE_FLAME_SIZE_RATIO), t.getFieldIndex());
@@ -560,6 +611,7 @@ public class GamePanel extends JPanel {
         }
     }
 
+    // Memilih indeks frame berdasarkan jam sistem sehingga animasi tidak memerlukan counter ekstra di state.
     private BufferedImage currentFrame(BufferedImage[] frames, int frameDurationMs) {
         if (frames == null || frames.length == 0) {
             return null;
@@ -572,6 +624,7 @@ public class GamePanel extends JPanel {
         return 1 + (int) (burnProgress(f) * TREE_FLAME_OFFSETS.length);
     }
 
+    // Prioritas animasi warrior: terkena serangan > menembak > berlari > diam.
     private BufferedImage warriorImageFor(EcowarriorSnapshot warrior) {
         if (warrior.isHurt()) {
             return currentFrame(warriorDamageFrames, WARRIOR_DAMAGE_FRAME_MS);
@@ -585,6 +638,7 @@ public class GamePanel extends JPanel {
         return currentFrame(warriorIdleFrames, WARRIOR_IDLE_FRAME_MS);
     }
 
+    // Prioritas animasi destroyer: membeku > menyerang warrior > menyulut pohon > berjalan.
     private BufferedImage destroyerImageFor(DestroyerSnapshot destroyer) {
         if (destroyer.isFrozen() && destroyerFrozenImage != null) {
             return destroyerFrozenImage;
@@ -633,6 +687,7 @@ public class GamePanel extends JPanel {
             drawCircle(g, destroyer.getX(), destroyer.getY(), destroyer.getRadius(), Color.MAGENTA);
             return;
         }
+        // Efek setengah transparan menandakan destroyer masih dalam masa kebal awal (spawn protection).
         if (destroyer.getAge() < GameReducer.getSpawnProtectionTicks()) {
             int x = (int) (destroyer.getX() - image.getWidth() / 2.0);
             int y = (int) (destroyer.getY() - image.getHeight() / 2.0);
@@ -642,6 +697,7 @@ public class GamePanel extends JPanel {
         }
     }
 
+    // Membalik koordinat tujuan X (x + width ke x) untuk mencerminkan sprite secara horizontal tanpa membuat gambar baru.
     private void drawSprite(Graphics g, BufferedImage image, double centerX, double centerY, boolean faceLeft) {
         int width = image.getWidth();
         int height = image.getHeight();
@@ -676,6 +732,7 @@ public class GamePanel extends JPanel {
         this.shopSnapshot = currentState.snapshotShop();
     }
 
+    // Bilah HP hanya muncul jika HP berkurang agar layar tidak penuh saat seluruh unit masih sehat.
     private void drawDestroyerHpBar(Graphics g, DestroyerSnapshot d) {
         if (d.isHidden() || d.getHpRatio() >= 1.0) {
             return;

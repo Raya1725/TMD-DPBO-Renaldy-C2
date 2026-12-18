@@ -22,6 +22,12 @@ import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 
+/**
+ * Dialog modal bergaya pixel-art untuk menampilkan atribusi aset dan kreator gim.
+ *
+ * <p>Dialog ini tidak memiliki bingkai bawaan OS ({@code undecorated}), dapat digeser dengan mouse,
+ * dan dapat ditutup melalui tombol tutup maupun tombol {@code ESC}.
+ */
 public class CreditDialog extends JDialog {
     private static final String DIALOG_TITLE = "Credit";
     private static final String HEADER_TITLE = "CREDIT";
@@ -46,7 +52,7 @@ public class CreditDialog extends JDialog {
     private static final int CONTACT_INDEX = 2;
 
     // Format tiap entri: {peran/aset, kreator, kontak/tautan}.
-    // Dipisah ke sub-baris agar lebar dialog tetap pas di dalam FramePanel.
+    // Dipisah ke sub-baris agar lebar teks tetap muat di dalam bingkai FramePanel.
     private static final String[][] CREDITS = {
             {"Background", "Eder Muniz", "edermunizz.itch.io"},
             {"Music / BGM", "AlkaKrab", "alkakrab04@gmail.com"}
@@ -55,14 +61,14 @@ public class CreditDialog extends JDialog {
     private Point pressPoint;
 
     /**
-     * Creates a modal credit dialog displaying asset attributions fitted to the pixel frame.
+     * Membuat dialog kredit modal yang menampilkan daftar atribusi aset di dalam bingkai pixel-art.
      *
-     * <p>Time Complexity: O(N) where N is the number of credit entries.
-     * Space Complexity: O(N) for the Swing label components.
+     * <p>Kompleksitas Waktu: O(N), dengan N adalah jumlah entri pada {@code CREDITS}.
+     * Kompleksitas Memori: O(N) untuk komponen label Swing yang dibuat.
      *
-     * @param owner     parent frame that owns this dialog; may be {@code null}
-     * @param font      bitmap font used to render the header title; may be {@code null}
-     * @param pixelFont base pixel font resized for credit rows; may be {@code null}
+     * @param owner     jendela induk pemilik dialog; boleh {@code null}
+     * @param font      font bitmap untuk merender judul header; boleh {@code null}
+     * @param pixelFont font dasar yang akan disesuaikan ukurannya untuk isi kredit; boleh {@code null}
      */
     public CreditDialog(JFrame owner, BitMapFont font, Font pixelFont) {
         super(owner, DIALOG_TITLE, true);
@@ -83,6 +89,7 @@ public class CreditDialog extends JDialog {
         setLocationRelativeTo(owner);
     }
 
+    // Menambahkan padding sesuai ketebalan tepi bingkai agar konten tidak menimpa border gambar.
     private FramePanel createFramePanel() {
         FramePanel panel = new FramePanel();
         panel.setLayout(new BorderLayout());
@@ -112,6 +119,7 @@ public class CreditDialog extends JDialog {
         ImageButton closeIcon = new ImageButton(GameTheme.UI_ICON_CLOSE_X, CLOSE_ICON_FALLBACK, ICON_SCALE);
         closeIcon.addActionListener(e -> dispose());
         header.add(closeIcon, BorderLayout.EAST);
+        // Penyeimbang di sisi kiri agar posisi judul tetap tepat di tengah secara horizontal.
         header.add(Box.createHorizontalStrut(HEADER_SIDE_STRUT), BorderLayout.WEST);
         return header;
     }
@@ -130,6 +138,7 @@ public class CreditDialog extends JDialog {
         return body;
     }
 
+    // Mengembalikan jumlah baris grid yang terpakai (1 tanpa kontak, 2 jika ada sub-baris kontak).
     private int addCreditEntry(JPanel body, Font bodyFont, int startRow, String[] entry) {
         if (entry == null || entry.length < ENTRY_MIN_FIELDS) {
             return 0;
@@ -137,7 +146,7 @@ public class CreditDialog extends JDialog {
         boolean hasContact = entry.length > CONTACT_INDEX && entry[CONTACT_INDEX] != null && !entry[CONTACT_INDEX].isBlank();
         int mainBottomGap = hasContact ? SUBLINE_GAP : GROUP_BOTTOM_GAP;
 
-        // Insets harus dipasang sebelum body.add() agar GridBagLayout menerapkannya.
+        // Insets harus dipasang sebelum body.add() agar GridBagLayout menerapkannya pada sel yang tepat.
         GridBagConstraints leftConstraints = createConstraints(0, startRow, 0, new Insets(ROW_TOP_GAP, 0, mainBottomGap, COLUMN_GAP));
         body.add(createLabel(entry[0], bodyFont, GameTheme.TEXT_OLIVE), leftConstraints);
 
@@ -193,6 +202,7 @@ public class CreditDialog extends JDialog {
         );
     }
 
+    // Karena dialog bersifat undecorated, interaksi drag manual diperlukan agar jendela tetap bisa dipindahkan.
     private void enableWindowDrag(JComponent dragArea) {
         MouseAdapter drag = new MouseAdapter() {
             @Override

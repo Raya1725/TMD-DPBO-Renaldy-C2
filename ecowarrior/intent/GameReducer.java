@@ -7,7 +7,16 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
 
+/**
+ * Pusat logika simulasi permainan EcoWarrior yang menerima {@link GameIntent}
+ * dan menerapkannya ke {@link GameState}.
+ *
+ * <p>Mengatur siklus tick permainan, pergerakan dan AI destroyer (tipe 1 dan 2),
+ * aksi EcoWarrior (tembak, padamkan api, tanam bibit, pasang pelindung, buka toko),
+ * sistem ekonomi toko, kenaikan tingkat kesulitan, serta perintah mode pengembang (dev).
+ */
 public class GameReducer {
+    // --- Konstanta pergerakan, tempur, dan ukuran entitas ---
     private static final int INTERVAL_SPAWN = 120;
     private static final int MAX_SPAWN = 4;
     private static final double ECO_SPEED = 4;
@@ -20,6 +29,8 @@ public class GameReducer {
     private static final double ECO_RADIUS = 15;
     private static final double BULLET_RADIUS = 4;
     private static final double MOVE_MARGIN = 20;
+
+    // --- Konstanta api dan penyebaran kebakaran pada grid 4 arah ---
     private static final int BURN_DURATION_TICKS = 420;
     private static final int BURN_COOLDOWN_TICKS = 180;
     private static final int SPREAD_TICKS = 300;
@@ -28,6 +39,8 @@ public class GameReducer {
     private static final int IGNITE_DURATION_TICK = 120;
     private static final int EXTINGUISHED_DURATION_TICK = 90;
     private static final int SPAWN_PROTECTION_TICKS = 120;
+
+    // --- Konstanta toko, harga dinamis, dan item ---
     private static final int SHOP_WINDOW_TICKS = 3600;
     private static final int SHOP_LIFETIME_TICKS = 900;
     private static final int SHOP_RADIUS = 24;
@@ -45,6 +58,8 @@ public class GameReducer {
     private static final int SHIELD_DURATION_TICKS = 20 * TICKS_PER_SECOND;
     private static final int FREEZE_DURATION_TICKS = 8 * TICKS_PER_SECOND;
     private static final int FREEZE_DURATION_TIER_TWO_TICKS = 5 * TICKS_PER_SECOND;
+
+    // --- Konstanta eskalasi kesulitan, destroyer tipe 2, dan serangan balik ---
     private static final int[] DESTROYER_CAP_THRESHOLDS = {50, 100, 200, 300, 400, 500};
     private static final int TIER_TWO_START_SCORE = 600;
     private static final int TIER_TWO_STEP_SCORE = 100;
@@ -58,13 +73,15 @@ public class GameReducer {
     private static final int HIT_FLASH_TICKS = 20;
 
     /**
-     * Applies a {@link GameIntent} to the current {@link GameState}.
+     * Menerapkan satu {@link GameIntent} ke {@link GameState} yang sedang aktif.
      *
-     * @param currentState mutable state of the active game
-     * @param intent       action to process
-     * @return updated {@link GameState}
-     * Time Complexity: O(D + W + F) on tick, O(1) to O(D + F) on dev intents.
-     * Space Complexity: O(1) auxiliary space.
+     * <p>Kompleksitas Waktu: O(D + W + F + T + B) pada aksi {@code TICK},
+     * serta O(1) hingga O(D + F) pada perintah dev.
+     * Kompleksitas Memori: O(1) memori tambahan di luar alokasi sementara pada pemilihan acak.
+     *
+     * @param currentState state permainan aktif yang akan diubah
+     * @param intent       aksi yang akan diproses
+     * @return {@link GameState} yang telah diperbarui
      */
     public GameState reduce(GameState currentState, GameIntent intent) {
         if (currentState == null || intent == null || intent.getType() == null) {
@@ -98,6 +115,7 @@ public class GameReducer {
         return currentState;
     }
 
+    // Urutan satu langkah simulasi: perbarui timer/buff, entitas musuh, lahan, toko, warrior, peluru, lalu bersihkan objek mati.
     private void tick(GameState currentState) {
         updateBuffs(currentState);
         spawnUnit(currentState);
@@ -119,6 +137,7 @@ public class GameReducer {
         }
     }
 
+    // Mencari target berdasarkan prioritas klik, memastikan belum diincar warrior lain, lalu menugaskan warrior terdekat yang menganggur.
     private void handleClick(GameState currentState, GameIntent intent) {
         GameObject candidate = findCandidate(currentState, intent.getX(), intent.getY());
         if (candidate == null) {
@@ -292,6 +311,7 @@ public class GameReducer {
         return w.getSpeed();
     }
 
+    // Memunculkan warrior atau destroyer baru secara berkala selama jumlah aktif masih di bawah batas maksimumnya.
     private void spawnUnit(GameState currentState) {
         if (currentState.getEcoWarriors().size() < currentState.getEcoCap()) {
             currentState.setSpawnEco(currentState.getSpawnEco() + 1);
@@ -304,6 +324,7 @@ public class GameReducer {
             currentState.setSpawnDestroyer(currentState.getSpawnDestroyer() + 1);
             if (currentState.getSpawnDestroyer() == INTERVAL_SPAWN) {
                 Destroyer newDestroyer = new Destroyer(GameState.getPosXDestroyer(), GameState.getPosYDestroyer(), DESTROYER_RADIUS, DESTROYER_SPEED);
+                // Isi langsung fireDropCounter agar destroyer baru tidak perlu menunggu cooldown untuk membakar pohon pertamanya.
                 newDestroyer.setFireDropCounter(BURN_COOLDOWN_TICKS);
                 currentState.getDestroyers().add(newDestroyer);
                 currentState.setSpawnDestroyer(0);
@@ -316,6 +337,7 @@ public class GameReducer {
         currentState.setHoseBuffTicks(Math.max(0, currentState.getHoseBuffTicks() - 1));
     }
 
+    // Mengatur perilaku tiap destroyer: membeku, konversi tipe 2, mengejar warrior, berburu pohon, atau berjalan acak.
     private void moveDestroyers(GameState currentState) {
         for (Destroyer destroyer : currentState.getDestroyers()) {
             if (destroyer.getFrozenTicks() > 0) {
@@ -390,6 +412,7 @@ public class GameReducer {
         }
     }
 
+    // Memvalidasi ketersediaan tawaran, saldo achievement, dan batas warrior sebelum menaikkan harga item sebesar PRICE_STEP.
     private void buyItem(GameState currentState, ItemType item) {
         if (!currentState.getShopOffer().contains(item)) {
             return;
@@ -443,6 +466,7 @@ public class GameReducer {
         d.moveToward(d.getDesX(), d.getDesY(), d.getSpeed());
     }
 
+    // Mengurangi sisa pelindung, menaikkan timer kebakaran, menyebarkan api ke tetangga, dan menghanguskan petak saat waktu habis.
     private void updateField(GameState currentState) {
         for (int i = 0; i < currentState.getFields().size(); i++) {
             Field field = currentState.getFields().get(i);
@@ -465,6 +489,7 @@ public class GameReducer {
         }
     }
 
+    // Menetapkan alasan FOREST_BURNT saat seluruh petak lahan telah hangus.
     private void checkGameOver(GameState currentState) {
         if (currentState.getBurntCount() >= currentState.getFields().size()) {
             currentState.setReason(GameOverReason.FOREST_BURNT);
@@ -472,6 +497,7 @@ public class GameReducer {
         }
     }
 
+    // Memisahkan totalEarned (untuk tangga kesulitan) dari achievement (saldo belanja toko setelah dikurangi spent).
     private void countAchievement(GameState currentState) {
         currentState.setTotalEarned(
                 Tachievement.hitungAchievement(currentState.getDestroyerDefeated(), currentState.getFireExtinguished())
@@ -480,6 +506,7 @@ public class GameReducer {
         currentState.setAchievement(currentState.getTotalEarned() - currentState.getSpent());
     }
 
+    // Menyebarkan api ke 4 petak tetangga ortogonal (atas, bawah, kiri, kanan) yang sehat dan tidak berpelindung.
     private void spreadFire(GameState currentState, int index) {
         int rows = GameState.getRows();
         int cols = GameState.getCols();
@@ -498,6 +525,7 @@ public class GameReducer {
         }
     }
 
+    // Mengundi OFFER_SIZE item acak dengan peluang SEED_CHANCE agar Bibit selalu tersedia saat hutan mulai hangus.
     private ArrayList<ItemType> rollOffer(GameState currentState) {
         ArrayList<ItemType> pool = new ArrayList<>();
         ArrayList<ItemType> offer = new ArrayList<>();
@@ -578,6 +606,7 @@ public class GameReducer {
         shootAt(currentState, w, t);
     }
 
+    // Menerapkan dampak keberhasilan aksi warrior: memadamkan api, mengurangi HP tipe 2, atau mengalahkan destroyer.
     private void applyHit(GameState currentState, GameObject target) {
         if (target instanceof Field) {
             Field f = (Field) target;
@@ -629,6 +658,7 @@ public class GameReducer {
         warrior.setShielding(false);
     }
 
+    // Destroyer yang sedang tersembunyi di bunker atau masih dalam spawn protection tidak dapat diklik pemain.
     private GameObject findDestroyerAt(GameState currentState, double x, double y) {
         for (Destroyer destroyer : currentState.getDestroyers()) {
             if (destroyer.isAlive()
@@ -654,6 +684,7 @@ public class GameReducer {
         return null;
     }
 
+    // Prioritas klik: Destroyer -> Toko -> Lahan Terbakar -> Lahan Hangus (jika punya bibit) -> Lahan Sehat (jika punya pelindung).
     private GameObject findCandidate(GameState currentState, double x, double y) {
         GameObject destroyer = findDestroyerAt(currentState, x, y);
         GameObject shop = findShopAt(currentState, x, y);
@@ -745,8 +776,8 @@ public class GameReducer {
         return currentState.getRandom().nextInt(SHOP_WINDOW_TICKS - SHOP_LIFETIME_TICKS);
     }
 
-    // Validitas Field bergantung pada tugas: api harus BURNING, bibit harus BURNT.
-    // isTargetValid dibiarkan karena juga dipakai peluru.
+    // Validitas Field bergantung pada tugas: api harus BURNING, bibit harus BURNT, pelindung harus HEALTHY tanpa shield.
+    // isTargetValid dibiarkan terpisah karena juga dipakai untuk validasi target peluru.
     private boolean isWarriorTargetValid(EcoWarrior w, GameObject t) {
         if (t instanceof Field && w.isPlanting()) {
             return ((Field) t).getState() == FieldState.BURNT;
@@ -920,42 +951,112 @@ public class GameReducer {
         destroyer.setDesY(destroyer.getY());
     }
 
+    /**
+     * Mengambil durasi penyulutan api oleh destroyer pada satu pohon.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return durasi penyulutan dalam tick
+     */
     public static int getIgniteDurationTick() {
         return IGNITE_DURATION_TICK;
     }
 
+    /**
+     * Mengambil durasi normal pemadaman satu petak api oleh warrior.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return durasi pemadaman dalam tick
+     */
     public static int getExtinguishedDurationTick() {
         return EXTINGUISHED_DURATION_TICK;
     }
 
+    /**
+     * Mengambil total durasi terbakar satu petak sebelum menjadi hangus.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return durasi pembakaran dalam tick
+     */
     public static int getBurnDurationTicks() {
         return BURN_DURATION_TICKS;
     }
 
+    /**
+     * Mengambil lama masa kebal klik (spawn protection) bagi destroyer baru.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return durasi perlindungan dalam tick
+     */
     public static int getSpawnProtectionTicks() {
         return SPAWN_PROTECTION_TICKS;
     }
 
+    /**
+     * Mengambil lama waktu toko tampil di peta sebelum otomatis menghilang.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return durasi tampil toko dalam tick
+     */
     public static int getShopLifetimeTicks() {
         return SHOP_LIFETIME_TICKS;
     }
 
+    /**
+     * Mengambil panjang siklus jendela waktu kemunculan toko.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return durasi jendela toko dalam tick
+     */
     public static int getShopWindowTicks() {
         return SHOP_WINDOW_TICKS;
     }
 
+    /**
+     * Mengambil batas awal maksimum kemunculan unit (sebelum eskalasi kesulitan atau item Warrior Plus).
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return jumlah maksimum awal unit
+     */
     public static int getMaxSpawn() {
         return MAX_SPAWN;
     }
 
+    /**
+     * Mengambil batas mutlak kapasitas unit EcoWarrior setelah ditambah item Warrior Plus.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return batas maksimum EcoWarrior
+     */
     public static int getMaxEcoCap() {
         return MAX_ECO_CAP;
     }
 
+    /**
+     * Mengambil asumsi jumlah tick simulasi per detik untuk konversi tampilan waktu.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return jumlah tick per detik ({@value #TICKS_PER_SECOND})
+     */
     public static int getTicksPerSecond() {
         return TICKS_PER_SECOND;
     }
 
+    /**
+     * Mengambil durasi pemadaman api yang dipercepat saat buff selang aktif.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return durasi pemadaman buff selang dalam tick
+     */
     public static int getHoseExtinguishedTicks() {
         return HOSE_EXTINGUISHED_TICKS;
     }
@@ -963,8 +1064,9 @@ public class GameReducer {
     /**
      * Mengambil lama warrior menanam satu bibit.
      *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
      * @return durasi tanam dalam tick
-     * Kompleksitas: waktu O(1), memori O(1).
      */
     public static int getPlantDurationTicks() {
         return PLANT_DURATION_TICKS;
@@ -1024,7 +1126,7 @@ public class GameReducer {
         }
     }
 
-    // Daftar disalin lalu diacak supaya urutan asli destroyer tidak berubah.
+    // Daftar disalin lalu diacak supaya urutan asli destroyer tidak berubah; separuh (dibulatkan ke atas) dibekukan.
     // Kompleksitas: waktu O(D), D = jumlah destroyer.
     private void freezeDestroyers(GameState currentState) {
         ArrayList<Destroyer> candidates = new ArrayList<>(currentState.getDestroyers());
@@ -1039,8 +1141,9 @@ public class GameReducer {
     /**
      * Mengambil lama warrior memasang satu pelindung.
      *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
      * @return durasi kerja dalam tick
-     * Kompleksitas: waktu O(1), memori O(1).
      */
     public static int getShieldWorkTicks() {
         return SHIELD_WORK_TICKS;

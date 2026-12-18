@@ -1,11 +1,20 @@
 package intent;
 
+/**
+ * Daftar seluruh jenis aksi (intent) yang dapat diproses oleh {@code GameReducer}.
+ *
+ * <p>Terbagi menjadi dua kelompok: aksi permainan reguler yang dipicu oleh loop atau interaksi pemain,
+ * serta perintah khusus mode pengembang (berawalan {@code DEV_}) untuk keperluan pengujian.
+ */
 public enum GameIntentType {
+    // --- Aksi permainan reguler ---
     MOUSE_CLICK,
     TICK,
     STOP_GAME,
     CLOSE_SHOP,
     BUY_ITEM,
+
+    // --- Perintah panel mode pengembang (dev mode) ---
     DEV_MARK_USED,
     DEV_ADD_ACHIEVEMENT,
     DEV_FREE_ITEM,

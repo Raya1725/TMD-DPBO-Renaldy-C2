@@ -1,5 +1,9 @@
 package intent;
 
+/**
+ * Katalog seluruh item yang dapat dibeli di toko permainan beserta nama tampilan,
+ * harga awal, dan lokasi berkas ikonnya.
+ */
 public enum ItemType {
     SEED("Bibit", 30, "assets/item/item_seed.png"),
     EXTRA_WARRIOR("Warrior Plus", 40, "assets/item/item_extra_warrior.png"),
@@ -13,8 +17,8 @@ public enum ItemType {
     private final int basePrice;
     private final String iconPath;
 
-    // Data item disimpan di enum agar satu item = satu tempat edit.
-    ItemType(String label, int basePrice, String iconPath){
+    // Seluruh metadata item disatukan di enum agar penambahan/perubahan item cukup di satu tempat.
+    ItemType(String label, int basePrice, String iconPath) {
         this.label = label;
         this.basePrice = basePrice;
         this.iconPath = iconPath;
@@ -22,28 +26,34 @@ public enum ItemType {
 
     /**
      * Mengambil nama item untuk ditampilkan di toko.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
      * @return label item
-     * Kompleksitas: waktu O(1), memori O(1).
      */
-    public String getLabel(){
+    public String getLabel() {
         return this.label;
     }
 
     /**
      * Mengambil harga awal item saat game baru dimulai.
-     * @return harga awal dalam achievement
-     * Kompleksitas: waktu O(1), memori O(1).
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return harga awal dalam poin achievement
      */
-    public int getBasePrice(){
+    public int getBasePrice() {
         return this.basePrice;
     }
 
     /**
-     * Mengambil lokasi file ikon item.
-     * @return path ikon relatif terhadap folder ecowarrior
-     * Kompleksitas: waktu O(1), memori O(1).
+     * Mengambil lokasi berkas ikon item.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return path ikon relatif terhadap folder proyek {@code ecowarrior}
      */
-    public String getIconPath(){
+    public String getIconPath() {
         return this.iconPath;
     }
 }

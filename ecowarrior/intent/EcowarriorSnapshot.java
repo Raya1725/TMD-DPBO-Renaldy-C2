@@ -1,5 +1,11 @@
 package intent;
 
+/**
+ * Salinan data (snapshot) entitas EcoWarrior untuk kebutuhan penggambaran pada lapisan tampilan.
+ *
+ * <p>Menyimpan posisi, target, progres aksi (memadamkan, menanam, memasang pelindung),
+ * rasio nyawa, efek terkena serangan, serta status istirahat di bunker tanpa mengekspos objek model langsung.
+ */
 public final class EcowarriorSnapshot {
     private final double x;
     private final double y;
@@ -8,12 +14,30 @@ public final class EcowarriorSnapshot {
     private final int extinguishedTicks;
     private final boolean hasTarget;
     private final double targetX;
+    // Tidak ditandai final karena durasi total aksi dapat disesuaikan lewat setter.
     private int actionDuration;
     private final double hpRatio;
     private final boolean hurt;
     private final boolean hidden;
 
-    public EcowarriorSnapshot(double x, double y, double radius, int cooldown, int extinguishedTicks, boolean hasTarget, double targetX, int actionDuration, double hpRatio, boolean hurt, boolean hidden){
+    /**
+     * Membuat snapshot lengkap kondisi satu EcoWarrior untuk dirender pada satu frame.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @param x                 koordinat X warrior
+     * @param y                 koordinat Y warrior
+     * @param radius            radius ukuran warrior
+     * @param cooldown          sisa jeda tembakan warrior dalam tick
+     * @param extinguishedTicks progres aksi aktif (memadamkan/menanam/pelindung) dalam tick
+     * @param hasTarget         {@code true} jika warrior sedang memiliki target tugas
+     * @param targetX           koordinat X target aktif warrior
+     * @param actionDuration    total durasi tick untuk menyelesaikan aksi aktif saat ini
+     * @param hpRatio           rasio sisa nyawa terhadap nyawa maksimum (0.0 sampai 1.0)
+     * @param hurt              {@code true} jika warrior sedang dalam efek kilatan terkena serangan
+     * @param hidden            {@code true} jika warrior sedang beristirahat di dalam bunker
+     */
+    public EcowarriorSnapshot(double x, double y, double radius, int cooldown, int extinguishedTicks, boolean hasTarget, double targetX, int actionDuration, double hpRatio, boolean hurt, boolean hidden) {
         this.x = x;
         this.y = y;
         this.radius = radius;
@@ -29,8 +53,10 @@ public final class EcowarriorSnapshot {
 
     /**
      * Mengambil perbandingan nyawa warrior terhadap nyawa penuh.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
      * @return nilai 0.0 sampai 1.0
-     * Kompleksitas: waktu O(1), memori O(1).
      */
     public double getHpRatio() {
         return hpRatio;
@@ -38,8 +64,10 @@ public final class EcowarriorSnapshot {
 
     /**
      * Menandai apakah warrior baru saja terkena serangan.
-     * @return true jika sedang kilatan terkena serangan
-     * Kompleksitas: waktu O(1), memori O(1).
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return {@code true} jika sedang kilatan terkena serangan
      */
     public boolean isHurt() {
         return hurt;
@@ -47,45 +75,110 @@ public final class EcowarriorSnapshot {
 
     /**
      * Menandai apakah warrior sedang beristirahat di bunker.
-     * @return true jika tidak perlu digambar
-     * Kompleksitas: waktu O(1), memori O(1).
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return {@code true} jika tidak perlu digambar
      */
     public boolean isHidden() {
         return hidden;
     }
 
+    /**
+     * Mengambil koordinat X warrior saat snapshot dibuat.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return koordinat X
+     */
     public double getX() {
         return x;
     }
 
+    /**
+     * Mengambil koordinat Y warrior saat snapshot dibuat.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return koordinat Y
+     */
     public double getY() {
         return y;
     }
 
+    /**
+     * Mengambil radius ukuran warrior.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return radius warrior
+     */
     public double getRadius() {
         return radius;
     }
 
+    /**
+     * Mengambil sisa waktu jeda tembakan warrior.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return sisa tick cooldown
+     */
     public int getCooldown() {
         return cooldown;
     }
 
+    /**
+     * Mengambil jumlah tick progres aksi yang sudah berjalan.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return jumlah tick progres aksi
+     */
     public int getExtinguishedTicks() {
         return extinguishedTicks;
     }
 
+    /**
+     * Memeriksa apakah warrior sedang memiliki target tugas.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return {@code true} jika memiliki target aktif
+     */
     public boolean isHasTarget() {
         return hasTarget;
     }
 
+    /**
+     * Mengambil koordinat X dari target aktif warrior.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return koordinat X target
+     */
     public double getTargetX() {
         return targetX;
     }
 
+    /**
+     * Mengambil total durasi tick yang dibutuhkan untuk menyelesaikan aksi aktif (acuan bilah progres).
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return total durasi aksi dalam tick
+     */
     public int getActionDuration() {
         return actionDuration;
     }
 
+    /**
+     * Mengubah nilai total durasi aksi dalam tick pada snapshot.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @param actionDuration durasi aksi baru dalam tick
+     */
     public void setActionDuration(int actionDuration) {
         this.actionDuration = actionDuration;
     }

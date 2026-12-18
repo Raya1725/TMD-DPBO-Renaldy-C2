@@ -22,11 +22,10 @@ import javax.swing.JScrollPane;
 import javax.swing.KeyStroke;
 
 /**
- * Non-modal floating developer control panel for in-game testing and demos.
+ * Panel kontrol pengembang mengambang (non-modal) untuk pengujian fitur dan demonstrasi gim.
  *
- * <p>Toggled with {@code F1} from both the game window and this dialog.
- * Opening or using any control signals that dev mode was used so leaderboard
- * persistence ({@code saveData}) can be skipped for the session.
+ * <p>Panel dapat dibuka dan ditutup dengan tombol {@code F1} baik dari jendela gim maupun dari
+ * dialog ini. Aktivasi mode dev menandai sesi permainan agar skor tidak disimpan ke leaderboard.
  */
 public final class DevPanel extends JDialog {
 
@@ -59,14 +58,14 @@ public final class DevPanel extends JDialog {
     private final DevCommandHandler handler;
 
     /**
-     * Creates a non-modal developer control panel anchored beside the owner frame.
+     * Membuat panel kontrol pengembang non-modal yang diposisikan di sisi kanan jendela gim.
      *
-     * <p>Time Complexity: O(N) where N is the number of free item buttons.
-     * Space Complexity: O(N) for the Swing component hierarchy.
+     * <p>Kompleksitas Waktu: O(N), dengan N adalah jumlah tombol item gratis yang dibuat.
+     * Kompleksitas Memori: O(N) untuk hierarki komponen Swing di dalam panel.
      *
-     * @param owner   parent game window; may be {@code null} for standalone testing
-     * @param handler callback handler for dev commands; must not be {@code null}
-     * @throws NullPointerException if {@code handler} is {@code null}
+     * @param owner   jendela gim induk; boleh {@code null} untuk pengujian mandiri
+     * @param handler penerima callback perintah dev; tidak boleh {@code null}
+     * @throws NullPointerException jika {@code handler} bernilai {@code null}
      */
     public DevPanel(Frame owner, DevCommandHandler handler) {
         super(owner, WINDOW_TITLE, false);
@@ -78,9 +77,9 @@ public final class DevPanel extends JDialog {
     }
 
     /**
-     * Toggles visibility of the dev panel and repositions it beside the owner window.
+     * Mengubah status tampil panel dev dan menyelaraskan ulang posisinya di samping jendela induk.
      *
-     * <p>Time Complexity: O(1). Space Complexity: O(1).
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
      */
     public void toggleVisibility() {
         if (isVisible()) {
@@ -92,11 +91,12 @@ public final class DevPanel extends JDialog {
     }
 
     private void configureDialog(Frame owner) {
+        // Sembunyikan alih-alih dispose agar panel bisa dibuka ulang cepat tanpa membangun UI dari awal.
         setDefaultCloseOperation(HIDE_ON_CLOSE);
         setPreferredSize(new Dimension(PANEL_WIDTH, PANEL_HEIGHT));
         setMinimumSize(new Dimension(PANEL_WIDTH, PANEL_HEIGHT));
         setResizable(false);
-        // Keep panel visible while interacting with the game window.
+        // Nonaktifkan fokus jendela agar klik tombol dev tidak mengambil alih fokus keyboard dari GamePanel.
         setFocusableWindowState(false);
         pack();
         if (owner != null) {
@@ -131,6 +131,7 @@ public final class DevPanel extends JDialog {
 
         JScrollPane scrollPane = new JScrollPane(container);
         scrollPane.setBorder(null);
+        // Percepat guliran mouse wheel agar seluruh bagian tombol mudah dijangkau.
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
         return scrollPane;
     }
@@ -200,11 +201,13 @@ public final class DevPanel extends JDialog {
     private JButton createButton(String label, Runnable action) {
         JButton button = new JButton(label);
         button.setFont(BUTTON_FONT);
+        // Cegah tombol menahan fokus agar pintasan keyboard seperti Spasi/F1 tetap bekerja di jendela gim.
         button.setFocusable(false);
         button.addActionListener(event -> action.run());
         return button;
     }
 
+    // Warna merah menandai aksi destruktif agar penguji tidak menekannya secara tidak sengaja.
     private JButton createDangerButton(String label, Runnable action) {
         JButton button = createButton(label, action);
         button.setBackground(DANGER_BG);
@@ -213,6 +216,7 @@ public final class DevPanel extends JDialog {
         return button;
     }
 
+    // Daftarkan F1 pada root pane dialog juga agar panel tetap bisa ditutup meski dialog sempat aktif.
     private void bindToggleShortcut() {
         JComponent root = getRootPane();
         root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)

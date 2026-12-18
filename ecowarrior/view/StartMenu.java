@@ -9,6 +9,13 @@ import javax.swing.table.JTableHeader;
 import intent.*;
 import java.awt.image.BufferedImage;
 
+/**
+ * Jendela menu utama EcoWarrior yang menampilkan papan skor (leaderboard),
+ * kolom input username, serta tombol navigasi ke permainan, pengaturan, kredit, dan keluar.
+ *
+ * <p>Alur perubahan data menu dikelola secara searah melalui {@link TachievementReducer}
+ * agar pemuatan dan penyimpanan skor terpisah dari kode antarmuka.
+ */
 public class StartMenu extends JFrame {
     private static final String[] COLUMN_NAME = {"username", "Destroyer", "Fire", "Achievement"};
     private static final int[] COLUMN_SIZE = {180, 80, 60, 100};
@@ -28,7 +35,7 @@ public class StartMenu extends JFrame {
     private static final int LOGO_HEIGHT = 32;
     private static final int LOGO_GAP = 4;
     private static final int PANEL_WIDTH = 504;
-    private static final int PANEL_HEIGHT =291;
+    private static final int PANEL_HEIGHT = 291;
     private static final int PLANK_WIDTH = 220;
     private static final int PLANK_HEIGHT = 52;
     private static final String TITLE_PATH = "assets/ui/title.png";
@@ -62,6 +69,17 @@ public class StartMenu extends JFrame {
     private final Font pixelFont;
     private final Font fontBaru;
 
+    /**
+     * Membangun jendela menu utama lengkap dengan tabel leaderboard, panel tombol bawah,
+     * serta pengait aksi masing-masing tombol.
+     *
+     * <p>Kompleksitas Waktu: O(A), dengan A adalah ukuran seluruh aset ikon dan gambar yang dimuat.
+     * Kompleksitas Memori: O(A) untuk menyimpan aset gambar dan struktur komponen Swing.
+     *
+     * @param audio     pemutar musik latar (BGM) yang digunakan menu utama
+     * @param font      font bitmap untuk label judul dan teks pixel-art
+     * @param pixelFont font TrueType piksel untuk isi tabel leaderboard dan kolom username
+     */
     public StartMenu(AudioPlayer audio, BitMapFont font, Font pixelFont) {
         this.audio = audio;
         this.currentState = new TachievementState();
@@ -75,7 +93,7 @@ public class StartMenu extends JFrame {
 
         this.usernameField = new PixelTextField(pixelFont);
         this.playButton = new ImageButton(PLAY_BTN_PATH, BUTTON_HEIGHT, "Play");
-        this.quitButton = new ImageButton(QUIT_BTN_PATH, BUTTON_HEIGHT,"Quit");
+        this.quitButton = new ImageButton(QUIT_BTN_PATH, BUTTON_HEIGHT, "Quit");
         this.optionButton = new ImageButton(OPTION_BTN_PATH, BUTTON_HEIGHT, "Option");
         this.creditButton = new ImageButton(CREDIT_BTN_PATH, BUTTON_HEIGHT, "Credit");
 
@@ -91,7 +109,9 @@ public class StartMenu extends JFrame {
         setLocationRelativeTo(null);
     }
 
+    // Mengatur tampilan tabel leaderboard menjadi read-only dengan renderer tema pixel-art.
     private void setupTableAppearance() {
+        // Nonaktifkan editor sel agar pemain tidak dapat mengedit isi skor secara langsung di tabel.
         scoreBoard.setDefaultEditor(Object.class, null);
         scoreBoard.setOpaque(false);
         scoreBoard.setForeground(GameTheme.TEXT_SOFT);
@@ -100,10 +120,11 @@ public class StartMenu extends JFrame {
         scoreBoard.setRowHeight(ROW_HEIGHT);
         scoreBoard.setRowSelectionAllowed(false);
         scoreBoard.setFocusable(false);
+        // Ukuran 8f menjaga ketajaman piksel pada font RetroPixelMono.
         scoreBoard.setFont(pixelFont.deriveFont(8f));
         LeaderboardCellRenderer rendererCell = new LeaderboardCellRenderer();
         scoreBoard.setDefaultRenderer(Object.class, rendererCell);
-        for(int i = 0; i < COLUMN_SIZE.length; i++){
+        for (int i = 0; i < COLUMN_SIZE.length; i++) {
             scoreBoard.getColumnModel().getColumn(i).setPreferredWidth(COLUMN_SIZE[i]);
         }
 
@@ -113,6 +134,7 @@ public class StartMenu extends JFrame {
         header.setReorderingAllowed(false);
     }
 
+    // Menyusun latar hutan, logo judul, bingkai papan skor di tengah, dan baris kontrol di bagian bawah.
     private void buildLayout() {
         BackgroundPanel background = new BackgroundPanel();
         background.setPreferredSize(new Dimension(MENU_WIDTH, MENU_HEIGHT));
@@ -121,10 +143,9 @@ public class StartMenu extends JFrame {
 
         BufferedImage image = ImageLoader.load(TITLE_PATH);
         JLabel titleLabel;
-        if(image != null){
+        if (image != null) {
             titleLabel = new JLabel(new ImageIcon(image));
-        }
-        else{
+        } else {
             titleLabel = new JLabel(TITLE);
             titleLabel.setForeground(Color.WHITE);
         }
@@ -137,6 +158,7 @@ public class StartMenu extends JFrame {
         ));
         ImagePanel panel = new ImagePanel(PANEL_PATH, PANEL_WIDTH, PANEL_HEIGHT);
         panel.setLayout(new BorderLayout());
+        // Padding disesuaikan dengan area dalam gambar panel.png berukuran 504x291 agar tabel tidak menimpa bingkai.
         panel.setBorder(BorderFactory.createEmptyBorder(69, 42, 36, 42));
         JScrollPane scrollPane = new JScrollPane(scoreBoard);
         panel.add(scrollPane);
@@ -145,6 +167,7 @@ public class StartMenu extends JFrame {
         scrollPane.setOpaque(false);
         scrollPane.getViewport().setOpaque(false);
         scrollPane.getColumnHeader().setOpaque(false);
+        // SIMPLE_SCROLL_MODE mencegah artefak visual saat menggulir viewport yang transparan.
         scrollPane.getViewport().setScrollMode(JViewport.SIMPLE_SCROLL_MODE);
         scrollPane.getVerticalScrollBar().setUI(new PixelScrollBarUI());
         centerPanel.add(buildBottomPanel(), BorderLayout.SOUTH);
@@ -162,6 +185,7 @@ public class StartMenu extends JFrame {
         creditButton.addActionListener(e -> new CreditDialog(this, font, pixelFont).setVisible(true));
     }
 
+    // Meneruskan intent menu ke reducer lalu segera memperbarui baris tabel leaderboard.
     private void dispatch(TachievementIntent intent) {
         reducer.reduce(currentState, intent);
         render();
@@ -174,6 +198,7 @@ public class StartMenu extends JFrame {
         }
     }
 
+    // Memvalidasi username lewat reducer sebelum mematikan BGM menu dan membuka jendela permainan.
     private void onPlay() {
         dispatch(new TachievementIntent(TachievementIntentType.PLAY, usernameField.getText()));
         if (currentState.getCanPlay()) {
@@ -185,32 +210,63 @@ public class StartMenu extends JFrame {
         }
     }
 
+    /**
+     * Memuat ulang data leaderboard terbaru dari penyimpanan, menampilkan menu utama,
+     * dan menyalakan kembali musik latar menu secara berulang.
+     *
+     * <p>Kompleksitas Waktu: O(R), dengan R adalah jumlah baris leaderboard yang dimuat dan dirender.
+     * Kompleksitas Memori: O(R) untuk entri model tabel.
+     */
     public void showMenu() {
         dispatch(new TachievementIntent(TachievementIntentType.LOAD_TACHIEVEMENT));
         setVisible(true);
         audio.playLoop();
     }
 
+    /**
+     * Menyimpan hasil akhir sesi permainan tanpa parameter bonus achievement tambahan,
+     * lalu memuat ulang dan menampilkan menu utama.
+     *
+     * <p>Kompleksitas Waktu: O(R), dengan R adalah jumlah baris leaderboard saat refresh menu.
+     * Kompleksitas Memori: O(R).
+     *
+     * @param username  nama pemain
+     * @param destroyer jumlah destroyer yang berhasil dikalahkan
+     * @param fire      jumlah api yang berhasil dipadamkan
+     */
     public void saveAndShow(String username, int destroyer, int fire) {
         dispatch(new TachievementIntent(TachievementIntentType.SAVE_HASIL, username, destroyer, fire));
         showMenu();
     }
 
-    public void saveAndShow(String username, int destroyer, int fire, int achievement){
+    /**
+     * Menyimpan hasil akhir sesi permainan beserta total skor achievement ke penyimpanan,
+     * lalu memuat ulang dan menampilkan menu utama.
+     *
+     * <p>Kompleksitas Waktu: O(R), dengan R adalah jumlah baris leaderboard saat refresh menu.
+     * Kompleksitas Memori: O(R).
+     *
+     * @param username    nama pemain
+     * @param destroyer   jumlah destroyer yang berhasil dikalahkan
+     * @param fire        jumlah api yang berhasil dipadamkan
+     * @param achievement total poin achievement akhir pemain
+     */
+    public void saveAndShow(String username, int destroyer, int fire, int achievement) {
         dispatch(new TachievementIntent(TachievementIntentType.SAVE_HASIL, username, destroyer, fire, achievement));
         showMenu();
     }
 
-    private void styleButton(JButton button){
+    private void styleButton(JButton button) {
         button.setAlignmentX(Component.CENTER_ALIGNMENT);
     }
 
-    private JPanel createSlot(String logoPath, JButton button){
+    // Menggabungkan ikon hiasan di atas tombol agar seluruh slot tombol bawah tetap rapi dan sejajar dasar.
+    private JPanel createSlot(String logoPath, JButton button) {
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         panel.setOpaque(false);
         ImageIcon icon = IconFactory.load(logoPath, LOGO_HEIGHT);
-        if(icon != null){
+        if (icon != null) {
             JLabel label = new JLabel(icon);
             label.setAlignmentX(Component.CENTER_ALIGNMENT);
             panel.add(label);
@@ -222,7 +278,7 @@ public class StartMenu extends JFrame {
         return panel;
     }
 
-    private JPanel buildUsernameBlock(){
+    private JPanel buildUsernameBlock() {
         JPanel block = new JPanel();
         block.setLayout(new BoxLayout(block, BoxLayout.Y_AXIS));
         block.setOpaque(false);
@@ -238,11 +294,12 @@ public class StartMenu extends JFrame {
         return block;
     }
 
-    private JPanel buildBottomPanel(){
+    private JPanel buildBottomPanel() {
         JPanel bottom = new JPanel();
         bottom.setLayout(new BoxLayout(bottom, BoxLayout.X_AXIS));
         bottom.setOpaque(false);
         bottom.add(buildUsernameBlock());
+        // Horizontal glue mendorong seluruh kelompok tombol menu merapat ke sisi kanan layar.
         bottom.add(Box.createHorizontalGlue());
         bottom.add(createSlot(PLAY_LOGO_PATH, playButton));
         bottom.add(Box.createHorizontalStrut(BUTTON_GAP));
