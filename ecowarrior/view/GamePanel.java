@@ -20,7 +20,6 @@ import javax.swing.*;
  * sebagai {@link GameIntent} melalui {@code intentSender} agar alur data tetap searah.
  */
 public class GamePanel extends JPanel {
-    private static final int BUNKER_SIZE = 40;
     private static final int HUD_X = 10;
     private static final int HUD_Y_START = 520;
     private static final int HUD_LINE_HEIGHT = 26;
@@ -110,6 +109,12 @@ public class GamePanel extends JPanel {
     private static final String WARRIOR_EXTINGUISH_PATH_PREFIX = "assets/EcoWarrior/warrior_extinguish_";
     private static final int WARRIOR_EXTINGUISH_FRAME_COUNT = 4;
     private static final int WARRIOR_EXTINGUISH_FRAME_MS = 90;
+    private static final int BUNKER_SIZE = 40;
+    private static final double HALF_DIVISOR = 2.0;
+    private static final String ECO_BUNKER_PATH = "assets/Bunker/bunker_ecowarrior.png";
+    private static final String DESTROYER_BUNKER_PATH = "assets/Bunker/bunker_destroyer.png";
+    private static final Color DESTROYER_BUNKER_FALLBACK_COLOR = Color.MAGENTA;
+    private static final Color ECO_BUNKER_FALLBACK_COLOR = Color.YELLOW;
 
     private DevPanel devPanel;
     private final GameState currentState;
@@ -134,6 +139,8 @@ public class GamePanel extends JPanel {
     private final BufferedImage saplingBurntImage;
     private final BufferedImage shieldOverlayImage;
     private final BufferedImage destroyerFrozenImage;
+    private final BufferedImage ecoBunkerImage;
+    private final BufferedImage destroyerBunkerImage;
     private List<FieldSnapshot> fieldSnapshots;
     private List<DestroyerSnapshot> destroyerSnapshots;
     private List<EcowarriorSnapshot> ecowarriorSnapshots;
@@ -167,6 +174,8 @@ public class GamePanel extends JPanel {
         this.saplingBurntImage = ImageLoader.load(GameTheme.SAPLING_BURNT);
         this.shieldOverlayImage = ImageLoader.load(GameTheme.SHIELD_OVERLAY);
         this.destroyerFrozenImage = ImageLoader.load(GameTheme.DESTROYER_FROZEN);
+        this.ecoBunkerImage = ImageLoader.load(ECO_BUNKER_PATH);
+        this.destroyerBunkerImage = ImageLoader.load(DESTROYER_BUNKER_PATH);
         this.fireFrames = loadFrame(FIRE_PATH_PREFIX, FIRE_FRAME_COUNT, FIRE_FRAME_START_INDEX);
         this.warriorIdleFrames = loadFrame(WARRIOR_IDLE_PATH_PREFIX, WARRIOR_FRAME_COUNT, WARRIOR_FRAME_START_INDEX);
         this.warriorAttackFrames = loadFrame(WARRIOR_ATTACK_PATH_PREFIX, WARRIOR_FRAME_COUNT, WARRIOR_FRAME_START_INDEX);
@@ -249,15 +258,63 @@ public class GamePanel extends JPanel {
         }
     }
 
+    /**
+     * Menggambar markas (bunker) Destroyer di sudut kiri atas dan EcoWarrior di sudut kanan bawah.
+     *
+     * <p>Kompleksitas Waktu: O(1) untuk pemanggilan gambar (O(W * H) piksel saat rasterisasi).
+     * Kompleksitas Memori: O(1) karena memanfaatkan sprite yang sudah di-cache di konstruktor.
+     *
+     * @param g konteks grafis milik Swing
+     */
     private void drawBunkers(Graphics g) {
-        int xD = (int) (GameState.getPosXDestroyer() - (BUNKER_SIZE / 2));
-        int xE = (int) (GameState.getPosXEco() - (BUNKER_SIZE / 2));
-        int yD = (int) (GameState.getPosYDestroyer() - (BUNKER_SIZE / 2));
-        int yE = (int) (GameState.getPosYEco() - (BUNKER_SIZE / 2));
-        g.setColor(Color.MAGENTA);
-        g.fillRect(xD, yD, BUNKER_SIZE, BUNKER_SIZE);
-        g.setColor(Color.YELLOW);
-        g.fillRect(xE, yE, BUNKER_SIZE, BUNKER_SIZE);
+        if (g == null) {
+            return;
+        }
+        drawBunker(
+                g,
+                destroyerBunkerImage,
+                GameState.getPosXDestroyer(),
+                GameState.getPosYDestroyer(),
+                DESTROYER_BUNKER_FALLBACK_COLOR
+        );
+        drawBunker(
+                g,
+                ecoBunkerImage,
+                GameState.getPosXEco(),
+                GameState.getPosYEco(),
+                ECO_BUNKER_FALLBACK_COLOR
+        );
+    }
+
+    /**
+     * Menggambar satu bunker terpusat pada koordinat target, dengan kotak berwarna sebagai
+     * cadangan apabila berkas sprite gagal dimuat agar posisi markas tetap terlihat pemain.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @param g             konteks grafis milik Swing
+     * @param image         sprite bunker yang telah dimuat; boleh {@code null}
+     * @param centerX       koordinat X titik tengah bunker
+     * @param centerY       koordinat Y titik tengah bunker
+     * @param fallbackColor warna kotak cadangan jika {@code image} bernilai {@code null}
+     */
+    private void drawBunker(Graphics g, BufferedImage image, double centerX, double centerY, Color fallbackColor) {
+        if (g == null) {
+            return;
+        }
+        if (image != null) {
+            int left = (int) Math.round(centerX - (image.getWidth() / HALF_DIVISOR));
+            int top = (int) Math.round(centerY - (image.getHeight() / HALF_DIVISOR));
+            g.drawImage(image, left, top, null);
+            return;
+        }
+        if (fallbackColor == null) {
+            return;
+        }
+        int left = (int) Math.round(centerX - (BUNKER_SIZE / HALF_DIVISOR));
+        int top = (int) Math.round(centerY - (BUNKER_SIZE / HALF_DIVISOR));
+        g.setColor(fallbackColor);
+        g.fillRect(left, top, BUNKER_SIZE, BUNKER_SIZE);
     }
 
     private void drawCircle(Graphics g, double x, double y, double radius, Color color) {
