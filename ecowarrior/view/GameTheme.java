@@ -36,6 +36,7 @@ public final class GameTheme {
     public static final String UI_ICON_TROPHY = "assets/ui/icon_trophy.png";
     public static final String UI_ICON_TROPHY_SMALL = "assets/ui/icon_trophy_small.png";
     public static final String UI_PANEL = "assets/ui/panel.png";
+    public static final String SHOP_ICON = "assets/shop/shop_icon.png";
 
     // Surfaces & backgrounds
     public static final Color BG_DARK = new Color(0x12, 0x1C, 0x18);

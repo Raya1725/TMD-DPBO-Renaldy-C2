@@ -79,8 +79,6 @@ public class GamePanel extends JPanel {
     private static final Color EXTINGUISHED_BAR_COLOR = Color.CYAN;
     private static final int HUD_TEXT_HEIGHT = 14;
 
-    private static final int SHOP_ICON_SIZE = 36;
-
     private final GameState currentState;
     private final Object lock;
     private final BufferedImage grassHealthyImage;
@@ -93,6 +91,7 @@ public class GamePanel extends JPanel {
     private final BufferedImage[] treeBurntImages;
     private final BufferedImage[] destroyerWalkFrame;
     private final BufferedImage[] destroyerBurnFrame;
+    private final BufferedImage shopImage;
     private List<FieldSnapshot> fieldSnapshots;
     private List<DestroyerSnapshot> destroyerSnapshots;
     private List<EcowarriorSnapshot> ecowarriorSnapshots;
@@ -109,6 +108,7 @@ public class GamePanel extends JPanel {
         setPreferredSize(new Dimension((int) GameState.getAreaWidth(), (int) GameState.getAreaHeight()));
         this.grassHealthyImage = ImageLoader.load(GRASS_HEALTHY_PATH);
         this.grassBurntImage = ImageLoader.load(GRASS_BURNT_PATH);
+        this.shopImage = ImageLoader.load(GameTheme.SHOP_ICON);
         this.fireFrames = loadFrame(FIRE_PATH_PREFIX, FIRE_FRAME_COUNT, FIRE_FRAME_START_INDEX);
         this.warriorIdleFrames = loadFrame(WARRIOR_IDLE_PATH_PREFIX, WARRIOR_FRAME_COUNT, WARRIOR_FRAME_START_INDEX);
         this.warriorAttackFrames = loadFrame(WARRIOR_ATTACK_PATH_PREFIX, WARRIOR_FRAME_COUNT, WARRIOR_FRAME_START_INDEX);
@@ -237,15 +237,10 @@ public class GamePanel extends JPanel {
         }
         double x = shopSnapshot.getX();
         double y = shopSnapshot.getY();
-        int age = shopSnapshot.getAge();
         int left = (int) (x - SHOP_ICON_SIZE / 2.0);
         int top = (int) (y - SHOP_ICON_SIZE / 2.0);
-        g.setColor(Color.YELLOW);
-        g.fillRect(left, top, SHOP_ICON_SIZE, SHOP_ICON_SIZE);
-        g.setColor(Color.GREEN);
-        g.drawRect(left, top, SHOP_ICON_SIZE, SHOP_ICON_SIZE);
-        Graphics2D g2 = (Graphics2D) g.create();
-        this.font.drawText(g2, "SHOP", HUD_X, HUD_Y_START, HUD_TEXT_HEIGHT);
+        g.drawImage(shopImage, (int) (x - 24), (int) (y - 24), null);
+        drawProgressBar(g, x, top - );
     }
 
     private void setupMouse(){
