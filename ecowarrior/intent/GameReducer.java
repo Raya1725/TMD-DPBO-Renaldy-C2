@@ -22,7 +22,6 @@ public class GameReducer {
     private static final double ECO_SPEED = 4;
     private static final double DESTROYER_SPEED = 3;
     private static final double BULLET_SPEED = 10;
-    private static final double SHOOT_RANGE = 30;
     private static final int COOLDOWN_TICKS = 10;
     private static final double HIT_RADIUS = 4;
     private static final double DESTROYER_RADIUS = 15;
@@ -71,6 +70,9 @@ public class GameReducer {
     private static final int TIER_TWO_MAX_ATTACK_TICKS = 10 * TICKS_PER_SECOND;
     private static final int TIER_TWO_KILL_BONUS = 3;
     private static final int HIT_FLASH_TICKS = 20;
+    // Pisahkan jarak interaksi dekat (api, bibit, pelindung, toko) dari jarak tembak proyektil.
+    private static final double INTERACT_RANGE = 15;
+    private static final double SHOOT_RANGE = 150;
 
     /**
      * Menerapkan satu {@link GameIntent} ke {@link GameState} yang sedang aktif.
@@ -585,7 +587,7 @@ public class GameReducer {
             clearTarget(w);
             return;
         }
-        if (w.distanceTo(t.getX(), t.getY()) > SHOOT_RANGE) {
+        if (w.distanceTo(t.getX(), t.getY()) > actionRange(t)) {
             w.moveToward(t.getX(), t.getY(), warriorSpeed(currentState, w));
             return;
         }
@@ -1248,5 +1250,13 @@ public class GameReducer {
             warrior.setHp(EcoWarrior.MAX_HP);
             warrior.setRestTicks(0);
         }
+    }
+    // Hanya target Destroyer yang memakai jarak tembak jauh; Field dan Shop tetap butuh jarak dekat.
+// Kompleksitas: waktu O(1), memori O(1).
+    private double actionRange(GameObject target) {
+        if (target instanceof Destroyer) {
+            return SHOOT_RANGE;
+        }
+        return INTERACT_RANGE;
     }
 }

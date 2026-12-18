@@ -4,7 +4,8 @@ package intent;
  * Salinan data (snapshot) entitas EcoWarrior untuk kebutuhan penggambaran pada lapisan tampilan.
  *
  * <p>Menyimpan posisi, target, progres aksi (memadamkan, menanam, memasang pelindung),
- * rasio nyawa, efek terkena serangan, serta status istirahat di bunker tanpa mengekspos objek model langsung.
+ * rasio nyawa, efek terkena serangan, status istirahat di bunker, serta penanda khusus
+ * saat menyemprot api tanpa mengekspos objek model langsung.
  */
 public final class EcowarriorSnapshot {
     private final double x;
@@ -19,9 +20,11 @@ public final class EcowarriorSnapshot {
     private final double hpRatio;
     private final boolean hurt;
     private final boolean hidden;
+    private final boolean extinguishing;
 
     /**
-     * Membuat snapshot lengkap kondisi satu EcoWarrior untuk dirender pada satu frame.
+     * Membuat snapshot lengkap kondisi satu EcoWarrior untuk dirender pada satu frame
+     * dengan status {@code extinguishing} default {@code false}.
      *
      * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
      *
@@ -37,7 +40,35 @@ public final class EcowarriorSnapshot {
      * @param hurt              {@code true} jika warrior sedang dalam efek kilatan terkena serangan
      * @param hidden            {@code true} jika warrior sedang beristirahat di dalam bunker
      */
-    public EcowarriorSnapshot(double x, double y, double radius, int cooldown, int extinguishedTicks, boolean hasTarget, double targetX, int actionDuration, double hpRatio, boolean hurt, boolean hidden) {
+    public EcowarriorSnapshot(double x, double y, double radius, int cooldown, int extinguishedTicks,
+                              boolean hasTarget, double targetX, int actionDuration,
+                              double hpRatio, boolean hurt, boolean hidden) {
+        this(x, y, radius, cooldown, extinguishedTicks, hasTarget, targetX, actionDuration,
+                hpRatio, hurt, hidden, false);
+    }
+
+    /**
+     * Membuat snapshot lengkap kondisi satu EcoWarrior termasuk status memadamkan api
+     * untuk dirender pada satu frame.
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @param x                 koordinat X warrior
+     * @param y                 koordinat Y warrior
+     * @param radius            radius ukuran warrior
+     * @param cooldown          sisa jeda tembakan warrior dalam tick
+     * @param extinguishedTicks progres aksi aktif (memadamkan/menanam/pelindung) dalam tick
+     * @param hasTarget         {@code true} jika warrior sedang memiliki target tugas
+     * @param targetX           koordinat X target aktif warrior
+     * @param actionDuration    total durasi tick untuk menyelesaikan aksi aktif saat ini
+     * @param hpRatio           rasio sisa nyawa terhadap nyawa maksimum (0.0 sampai 1.0)
+     * @param hurt              {@code true} jika warrior sedang dalam efek kilatan terkena serangan
+     * @param hidden            {@code true} jika warrior sedang beristirahat di dalam bunker
+     * @param extinguishing     {@code true} jika warrior sedang menyemprot api di petak lahan
+     */
+    public EcowarriorSnapshot(double x, double y, double radius, int cooldown, int extinguishedTicks,
+                              boolean hasTarget, double targetX, int actionDuration,
+                              double hpRatio, boolean hurt, boolean hidden, boolean extinguishing) {
         this.x = x;
         this.y = y;
         this.radius = radius;
@@ -49,6 +80,19 @@ public final class EcowarriorSnapshot {
         this.hpRatio = hpRatio;
         this.hurt = hurt;
         this.hidden = hidden;
+        this.extinguishing = extinguishing;
+    }
+
+    /**
+     * Menandai apakah warrior sedang menyemprot api di petak lahan
+     * (tidak termasuk aksi menanam bibit maupun memasang pelindung).
+     *
+     * <p>Kompleksitas Waktu: O(1). Kompleksitas Memori: O(1).
+     *
+     * @return {@code true} jika sedang memadamkan api
+     */
+    public boolean isExtinguishing() {
+        return extinguishing;
     }
 
     /**

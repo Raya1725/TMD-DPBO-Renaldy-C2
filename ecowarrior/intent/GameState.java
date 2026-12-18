@@ -917,6 +917,14 @@ public class GameState {
      *
      * @return daftar {@link EcowarriorSnapshot}
      */
+    /**
+     * Membuat daftar snapshot seluruh unit EcoWarrior aktif untuk kebutuhan rendering UI.
+     *
+     * <p>Kompleksitas Waktu: O(W), dengan W adalah jumlah warrior aktif.
+     * Kompleksitas Memori: O(W).
+     *
+     * @return daftar {@link EcowarriorSnapshot}
+     */
     public ArrayList<EcowarriorSnapshot> snapshotEcowarrior() {
         ArrayList<EcowarriorSnapshot> data = new ArrayList<>();
         for (EcoWarrior w : ecoWarriors) {
@@ -924,15 +932,20 @@ public class GameState {
             double hpRatio = w.getHp() / (double) EcoWarrior.MAX_HP;
             boolean hurt = w.getHitFlashTicks() > 0;
             boolean hidden = w.isResting();
+            // Hanya aktif saat target berupa Field yang sedang dipadamkan (bukan menanam/pelindung).
+            boolean extinguishing = target instanceof Field
+                    && !w.isPlanting()
+                    && !w.isShielding()
+                    && w.getExtinguishedTicks() > 0;
             if (target != null) {
                 data.add(new EcowarriorSnapshot(
                         w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(),
-                        true, target.getX(), actionDuration(w), hpRatio, hurt, hidden
+                        true, target.getX(), actionDuration(w), hpRatio, hurt, hidden, extinguishing
                 ));
             } else {
                 data.add(new EcowarriorSnapshot(
                         w.getX(), w.getY(), w.getRadius(), w.getCooldown(), w.getExtinguishedTicks(),
-                        false, HAS_NO_TARGET, actionDuration(w), hpRatio, hurt, hidden
+                        false, HAS_NO_TARGET, actionDuration(w), hpRatio, hurt, hidden, false
                 ));
             }
         }

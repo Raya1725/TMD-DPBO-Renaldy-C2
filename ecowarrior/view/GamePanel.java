@@ -107,6 +107,9 @@ public class GamePanel extends JPanel {
     private static final String ACTION_TOGGLE_DEV = "toggleDevPanel";
     private static final String ACTION_QUICK_ACHIEVEMENT = "quickAchievement";
     private static final int QUICK_ACHIEVEMENT_AMOUNT = 100;
+    private static final String WARRIOR_EXTINGUISH_PATH_PREFIX = "assets/EcoWarrior/warrior_extinguish_";
+    private static final int WARRIOR_EXTINGUISH_FRAME_COUNT = 4;
+    private static final int WARRIOR_EXTINGUISH_FRAME_MS = 90;
 
     private DevPanel devPanel;
     private final GameState currentState;
@@ -125,6 +128,7 @@ public class GamePanel extends JPanel {
     private final BufferedImage[] destroyerBurnFrame;
     private final BufferedImage[] destroyerTwoWalkFrame;
     private final BufferedImage[] destroyerTwoBurnFrame;
+    private final BufferedImage[] warriorExtinguishFrames;
     private final BufferedImage shopImage;
     private final BufferedImage saplingHealthyImage;
     private final BufferedImage saplingBurntImage;
@@ -175,6 +179,11 @@ public class GamePanel extends JPanel {
         this.destroyerTwoBurnFrame = loadFrame(DESTROYER_TWO_BURN_PATH_PREFIX, DESTROYER_BURN_FRAME_COUNT, DESTROYER_FRAME_START_INDEX);
         this.warriorDamageFrames = loadFrame(WARRIOR_DAMAGE_PATH_PREFIX, WARRIOR_DAMAGE_FRAME_COUNT, WARRIOR_FRAME_START_INDEX);
         this.destroyerTwoAttackFrames = loadFrame(DESTROYER_TWO_ATTACK_PATH_PREFIX, DESTROYER_ATTACK_FRAME_COUNT, DESTROYER_FRAME_START_INDEX);
+        this.warriorExtinguishFrames = loadFrame(
+                WARRIOR_EXTINGUISH_PATH_PREFIX,
+                WARRIOR_EXTINGUISH_FRAME_COUNT,
+                WARRIOR_FRAME_START_INDEX
+        );
         setupMouse();
         setupKeyboard();
     }
@@ -625,9 +634,16 @@ public class GamePanel extends JPanel {
     }
 
     // Prioritas animasi warrior: terkena serangan > menembak > berlari > diam.
+    // Prioritas animasi warrior: terkena serangan > memadamkan api > menembak > berlari > diam.
     private BufferedImage warriorImageFor(EcowarriorSnapshot warrior) {
         if (warrior.isHurt()) {
             return currentFrame(warriorDamageFrames, WARRIOR_DAMAGE_FRAME_MS);
+        }
+        if (warrior.isExtinguishing()) {
+            BufferedImage[] frames = (warriorExtinguishFrames != null)
+                    ? warriorExtinguishFrames
+                    : warriorAttackFrames;
+            return currentFrame(frames, WARRIOR_EXTINGUISH_FRAME_MS);
         }
         if (warrior.getCooldown() > 0) {
             return currentFrame(warriorAttackFrames, WARRIOR_ATTACK_FRAME_MS);
